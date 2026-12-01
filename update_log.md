@@ -1,6 +1,6 @@
 # 项目版本更新记录
 
-本文记录 `Desert Frontline` 的正式版本、重要维护事项、关键决策和遗留问题。它不是流水账，只保留影响后续开发判断的信息。
+本文记录 `Desert Frontline` 的正式版本、重要维护事项、关键决策和遗留问题。它不是流水账，只保留影响后续开发判断的信息。历史条目中的角色交接、命令和测试制度仅代表当时语境；现行规则以 `AGENTS.md` 和 `md/test/test.md` 为准，当前任务只写 `work.md`。
 
 ## 维护规则
 
@@ -12,29 +12,33 @@
 
 ## 当前状态
 
-日期：2026-07-05
+日期：2026-10-28
 
-当前项目已经是一个可构建的 iOS RTS 原型，覆盖经济、建造、地图控制、旗点前线建造覆盖、雷达前哨、声呐浮标、防御炮塔、防空阵地、岸防炮、机动防空、陆军、空军、海军、战舰、航母、AI、地图、战争迷雾、老兵经验、支援技能、HUD、任务阶段和 HQ 胜负条件。当前主要逻辑集中在 `DesertFrontline/GameScene.swift`。
+项目是 iOS RTS 原型，覆盖经济、建造、地图控制、旗点前线建造覆盖、雷达前哨、声呐浮标、防御炮塔、防空阵地、岸防炮、机动防空、陆军、空军、海军、战舰、航母、AI、地图、战争迷雾、老兵经验、支援技能、HUD、任务阶段和 HQ 胜负条件。当前主要逻辑集中在 `DesertFrontline/GameScene.swift`；具体实现和构建/运行结论以当前源码及精确 SHA 对应证据为准，不沿用历史通过状态。
 
-当前协作流程已升级为 `main` 直推触发 GitHub Actions 云端验证，并由 Agent C 下载未加密 CI 结果包复核。当前可靠构建命令仍是 generic iOS device build：
-
-```sh
-/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild \
-  -project DesertFrontline.xcodeproj \
-  -scheme DesertFrontline \
-  -configuration Debug \
-  -sdk iphoneos \
-  -destination generic/platform=iOS \
-  -derivedDataPath build/DerivedDataDevice \
-  CODE_SIGNING_ALLOWED=NO \
-  build
-```
+现行迭代由同一模型根据目标自主规划、实现、自查和验证，`work.md` 保存当前任务，完成后清空。仍使用 `main` 与 GitHub Actions 云端构建/测试；除非用户特别要求，本机只做静态轻量检查。验证按本轮改动选择，不增跑无关 CI；云端命令、证据要求及现有完整入口的选择限制统一见 [测试规范](md/test/test.md)。
 
 遗留事项：
 
 - 移动端实际手感仍需要真机或可用模拟器验证。
 - 当前没有独立 XCTest target 或自动化玩法回归，Stage / Full 回归仍依赖云端 build 加人工设备或模拟器检查。
 - AI 战术分工、平衡、海军/航母深度和建筑科技层仍可继续增强。
+
+## 流程维护记录
+
+### 2026-10-28 / 自主迭代与任务工作台
+
+- 取消固定角色召唤、身份开场、提示词前置和交接验收，由同一模型按目标逐步规划、开发、自查、核对云端证据并交付；历史日志/提示词保留作归档，不再作为现行指令。
+- 新增根目录 `work.md`：任务中持续记录计划、范围、进度、验证和下一步，上下文恢复先读；受阻或必需验证未完成时保留，完成后只留空闲占位，不累积历史。
+- 参考 AITRANS 的文档职责划分与相关验证选择，但不复制其分支和本机编译策略；保留 `main`、默认云端编译/运行/测试，以及用户特别要求本机模拟器时的唯一设备限制。
+- 测试规范改为 `baseline + direct + optional`，纯文档只做 diff/链接/一致性检查；移除 README/test 中逐版堆积的验收描述，历史结论仍在本日志。保留真实证据、失败留证、迷雾/AI/重置等相关验证边界，不要求每个任务跑所有 CI 回归或全部场景。
+- 明确当前 workflow 仍对所有 `main` push 执行固定完整链路，尚无定向选择输入；本轮仅调整 Markdown，不修改已有 CI/源码/工程/素材，也不宣称已实现 CI 裁剪。
+- 关键文件：`AGENTS.md`、`work.md`、`README.md`、`md/flow/flow.md`、`md/flow/flowchart.md`、`md/test/test.md`、`md/prompt/README.md`、`update_log.md`。
+- 验证：`git diff --check` 与新增 `work.md` 的 `git diff --no-index --check` 通过；`python3 /private/tmp/desert-doc-workflow-rq8s9l1v/check_documents.py` 检查 8 个 Markdown、40 个本地链接、9 个 Mermaid 代码块围栏及活动角色标记均通过（未做 Mermaid 渲染）。README 功能/控制正文与旧版本日志保持原文；229 个非本轮文件 SHA-256 与开始时一致。未运行本机编译/模拟器/CI 回归，未提交、推送或触发云端 CI。
+
+遗留：将来实现任务需要更小云端验证集合时，必须先按实际入口能力处理选择缺口；不能以修改规范冒充 workflow 已支持。既有游戏渲染和未验收内容仍按对应历史条目及新证据判断，本次文档维护不为其背书。
+
+## 版本验收摘要
 
 ### v5.35 / 战区信息层级与资源卡优化
 
@@ -6386,6 +6390,7 @@ v6.6 官方复核（2026-11-09）：main `f7c9b54b8a2dd97f0889632e343278e2f6c13d
 - 相关固定图的fixture要求实际水柱/火焰挂载及三架纹理舰载机；原25HUD/50详情/24原图保持，直接协议负例增加三类关键文本假绿拒绝（仍1方法，合17分例）。不改workflow、超时预算、设备策略或玩法。
 - 本机仅diff、相关Python AST/JSON与文档静态检查；尚待精确新SHA云端双构建、25资源alpha/随包、关键文本/25HUD/50详情/24原生图及目视，不提前宣称画面或真实交互验收。
 
+
 v6.7 官方失败复核（2026-11-09）：main `2a2235bad2b05b252479101de0cf11dedabb6b06` / run `42578898847` / attempt1 / artifact `13656407685`，142,799bytes /33项未加密，SHA256 `ea13e9678c2ee812acec95dedb041b305ed81e6c0b5905fd28904ffdaa892007` 与API一致、ZIP CRC/身份正确。缓存 `/private/tmp/desert-frontline-review-42578898847-attempt1/official/`。
 
 - generic和simulator均真实`BUILD SUCCEEDED`，111 runner方法通过；模拟器boot40.553s、安装成功，work194.121s/cleanup5.935s。失败是`hud-contract-read-and-validate`，不是Swift编译卡死；JUnit10/4failure/1准确XCTest skip，24正式图全部未运行，不能以旧图替代。
@@ -6398,6 +6403,7 @@ v6.7 官方失败复核（2026-11-09）：main `2a2235bad2b05b252479101de0cf11de
 - 四类pending摘要改成简短的下一步操作，原命令/设施/支援名称仍由卡片标题说明；pending不再拼接选中空军的防空摘要，详情和战场提示沿用原事实。未改选择、pending互斥、触摸路由、AI、战斗或SKRM。
 - 保留关键全文与全部原HUD/资源/正式图gate；精确SHA的双构建、25HUD/50详情/24截图及v6.7特效目视已复核，详见下方官方记录。
 - 内置image_gen两次生成/编辑八方向坦克候选并保存用户目录及完整提示词；首图方向重复且底色alpha非零，第二次已改为八个不同朝向及alpha0背景。运行时图集、锚点和转向尚未实现/验证，本轮不纳入游戏或宣称八方向已完成。
+
 
 v6.8 官方复核（2026-11-09）：main `2d3e98f776c5bf5f59c5a0e49e6264f86fc0892f` / run `42581147286` / attempt1 / artifact `13657901898`，65,241,140bytes /158项未加密，SHA256 `85ce88236614f60b94b25ff659871fdd79b65212bbaf217e0998b7c1d3132d45` 与API一致、ZIP CRC/branch/SHA/run/attempt及正式PNG/直接trace摘要一致。缓存 `/private/tmp/desert-frontline-review-42581147286-attempt1/official/`，只读复核与逐图备注见同级 `review.json`。
 
@@ -6413,6 +6419,7 @@ v6.8 官方复核（2026-11-09）：main `2d3e98f776c5bf5f59c5a0e49e6264f86fc089
 - 同一GameEntity.artworkNode使用八个共享UV格和统一74世界格/地面pivot，1536px整图解码、每格384px；只读原移动/合法目标决定视角，轻微迟滞防边界抖动并补偿sprite父镜像，停止保留末向。玩家/AI同一链路，原单幅仍作头像/缺图兜底，其他九类机动单位仍两向；不新增玩法或伤害状态。
 - 清单/source/bundle增加图集，八格要求透明、非空、不同alpha摘要；云端同一生产函数检查八向×两父镜像及精确恢复，ready与runner/metadata拒绝缺格、重复索引、错镜像、假true、未恢复或兜底。原HUD25/详情50/24正式图与所有原门槛不变。
 - 本机仅做diff、AST/JSON、文档和原字节静态检查；双构建、26资源、八向合同及正式图已由下方精确SHA复核，真实触控/完整对局与全军方向仍不在该证据范围。
+
 
 v6.9 官方复核（2026-11-09）：main `b096db605b190119cc9acc05e48b194d6ac68310` / run `42584596625` / attempt1 / artifact `13659925122`，65,229,344bytes /158项未加密，SHA256 `e50d417d9a9e327c132e769d8b3802822988293ac53a2e3dd478f1677e745a4c` 与API一致，ZIP CRC、身份、PNG/直接trace摘要正确。缓存 `/private/tmp/desert-frontline-review-42584596625-attempt1/official/` 与同级review.json。
 
@@ -6507,6 +6514,19 @@ v6.9 官方复核（2026-11-09）：main `b096db605b190119cc9acc05e48b194d6ac683
 - 24原始PNG已逐张目视：未见黑屏/缺层/系统通知；三个命令无遮挡、海空与三舰图集正常。但guard/push短词因8pt字仍用10pt高槽而被省略，不能以绿色CI冒称UI全部验收。
 - 将命令副标题槽高度10→12、中心不变；ready与Swift审计共用shortCommandCaptionComplete，要求8字符以内命令状态完整显示。长动态文案保留既有前缀省略；不改路由、玩法、资源或预算。将用新SHA复核原链路与原图。
 
+
+### v6.17 / 最终云端与原图验收
+
+日期：2026-11-10。
+
+- main/origin/main精确实现SHA为44f4e6573a07c58ed1f22b3c514127a61a1bff51，run42697509272/attempt1/artifact13711272053；原始ZIP 75588935bytes/182项，SHA256 d2e10bbc6e24a2fc5d2f2ffae54d896679026aa5a93ab5b68914288f90c18c8c。官方digest、未加密/CRC、branch/SHA/run/attempt/version、manifest、JUnit和原日志已核对。
+- generic设备与sim双BUILD SUCCEEDED（generic52s），122脚本合同0failure/0error；31资源source/bundle与项目清单一致。25 HUD尺寸/页面与50详情状态、实际文字审计/恢复、六类八向与镜像/几何/恢复、720迷雾、叠层及24独立场景/PID/nonce/PNG均通过。JUnit10/0failure/1准确XCTest skip；当前无XCTest target，不能称XCTest或真实触控通过。
+- 本run全部24截图均首次成功，无失败stage；ready最大7202/8000bytes，work861.156s、cleanup19.402s。前轮v6.16真实AMOV截图超时恢复证据仍完整保留（170.258748/180s），本轮不重复注入故障或冒用旧截图。
+- 全部24官方原图逐张目视完成：guard/push短状态已完整；五页分类/生产价格/任务与选择事实可读，三个固定指令无遮挡，详情展开正常；空军、坦克、三舰方向与水柱/战损图层可见，未见黑屏/缺层/系统通知遮挡。图片不是全方向逐帧、实际手势、完整对局或长期FPS证据。
+- 原包/official/review在/private/tmp/desert-frontline-review-42697509272-attempt1/；前轮通过和两轮失败包均保留。命令入口为现有workflow的generic xcodebuild、ci脚本回归、simulator_probe与package_results；本机只Git/diff/AST/JSON/资源元数据/链接和官方包只读复核，未本机编译、运行App/模拟器、simctl或CI测试，未开子智能体。
+- 总目标仍有四类陆军候选清理/接入、独立动画、自然地图/迷雾边缘、真实触控/完整SKRM/长期性能与整体复刻。内置生图8稿及提示词已保存目录1和md/art；前三类彩边、维修白底，均不接入。工具外图像处理选择尚未收到明确回复，未绕过生图工具约束做脚本抠图。
+- 验收补记/README事实修正/美术状态与工作台留本地，不为纯文档再次触发固定全套CI；原有文档整理、工程Team ID两行与未跟踪历史归档保留，未混入本轮实现。
+
 ## v6.18 陆军方向美术与生产预览（云端验收通过）
 
 - 接续44f4e65，本轮内置生图8次，新增侦察/火炮/防空/维修四张4×2透明图集；火炮留白/炮口、防空与维修白底碎片经模型编辑修正，源文件保存用户指定目录。完整提示词见md/art/v6.18-generation-prompts.json，未使用其他图片编辑工具。
@@ -6599,6 +6619,17 @@ v6.9 官方复核（2026-11-09）：main `b096db605b190119cc9acc05e48b194d6ac683
 - 场景gate优先拒绝未成功项并显示原failureStage，再检查nonce；直接合成回归覆盖预热归档、快照后live追加与新nonce、坏HUD/失效ready/deadline停止、未运行误诊及假绿nonce拒绝。本机只做相关AST/diff/链接；修复与新布局均待新SHA双build和全24原图正式复核。
 
 
+## v6.25 正式云端复核与界面收口
+
+- main/0ef25424a4edebe25d70ec88edd002675c4f36db，run42776041813/attempt1/artifact13745476584。未加密ZIP82314713bytes/183项，digest417d905cc0baab732d0f8d62610630188bd03fad7c48a75013820ec902f78182；branch/SHA/run/attempt/version/CRC/摘要、manifest/JUnit/双build/原日志已核对。包、逐图review在/private/tmp/desert-frontline-review-42776041813-attempt1/；只读复核脚本/private/tmp/desert-review-v6.25.py。
+- generic约42秒、sim44.392秒双BUILD SUCCEEDED；130脚本0failure/0error、10资源方法、41source=bundle且逐项与v6.23相同。25HUD/50详情及恢复、75份edge-console-v1/225次程序化透传、全部单位/迷雾/地表合同与24独立场景/PID/nonce/PNG通过。HUD173913bytes，ready最大7516/8000，scenery七类counts=[10,16,7,28,4,3,3]/mask127。JUnit10/0failure/1准确XCTest skip，无XCTest target。
+- 真实prewarm-trace-snapshot在07:41:36 UTC用0.05秒完成，随后全部24正式capture成功；没有单独prewarm-terminate/settle，证明本次消除了旧重复退出阻塞。不是删除失败gate或沿用旧包。
+- 保留一次coastal-battery真实截图首超时124（stage58.977s），完整回收owned CLI后原设备/PID/nonce/ready内恢复，总177.011995/180秒。work1250.998/1440、cleanup25.207/90，native步骤约21分17秒；boot138.960/install38.134/预热minimum90.115，24正式launch累计172.822秒、25次截图CLI累计488.687秒。云端CLI/截图抖动仍明显，不能称全部云端慢或超时已消失。完整job日志的合成负例与真实native阶段已分开读取，不把合成240秒超时当成本轮设备故障。
+- 全24官方原图逐张目视：左侧五分类/顶部选择摘要/展开详情与固定Info-Close/底部单排文字清楚，原三命令marker无遮挡，陆海空/战损/水柱/目标与选择提示层级保留，无缺图层、App黑屏或临时系统通知。手机横屏硬件开孔仍正常出现在左边缘。
+- 已发现固定fighter-strike取景的战斗机被顶部卡部分遮挡；其他空军图可见完整战机，不能把这张图当作无遮挡攻击机兵模证明。下一有限改动应调整该场景取景并加对应可见性检查，再继续自然岸线和独立动画。当前coast仍明显折角，完整复刻未完成。
+- README同步已经验收的分类/选择/Info/命令操作，flow/图清理旧横栏、terminate前与settle引用；这些验收补记留本地，不另push触发固定完整CI。未本机编译、App/模拟器/simctl或CI测试，未开子智能体；真实UITouch、完整对局/SKRM和长期FPS未覆盖。
+
+
 ## v6.26 平滑海岸与空袭画面（实现待云端）
 
 日期：2026-11-12。
@@ -6683,3 +6714,9 @@ v6.9 官方复核（2026-11-09）：main `b096db605b190119cc9acc05e48b194d6ac683
 - 缩小AA实际开火雷达与扫线、以短暖尾焰替代大十字，火炮/海军炮口变短窄闪与淡烟，声呐命中改细圈/小泡/深色字牌。原弹道/两弹/错时/可见性/清理与命中结算不变，未增加检测或伤害。没有修改生图PNG、工程设置、workflow或引入依赖。
 - 直接原生验证80种方向/父镜像姿态、像素透明/暗心、节点与纹理复用/旧影隐藏/精确恢复，新增紧凑soft-contact-v1/4095门槛与协议/包装负例（预期138脚本方法）；全部原方向/HUD/迷雾/地表/24正式图及预算保留。
 - 当前实现待精确新SHA云端双build/相关合同和24正式PNG复核；本机只做静态检查。地图/建筑跨层遮挡、真实触控、完整对局/SKRM与长期性能仍是后续工作，不能以本次阴影或固定截图代替。
+
+### 2026-11-20 v6.32–v6.33 素材与云端证据
+
+- 内置生图替换侦察车、火炮与航母的八方向透明图集，保持原接入格位；原图和完整提示词分别见 `md/art/v6.32-scout-art.md` 与 `md/art/v6.33-artwork.md`。实际游戏画面仍待本版本完整云端截图验收。
+- v6.31 的预热失败来自接触影几何验收；v6.32 加入亚像素容差后预热和前八场景通过，地战 fixture 的镜像同步问题随后在 v6.33 修正，尚未取得该地战截图验证。
+- v6.33 SHA `8acf12a22afabc560445fdb869e11f2fb9b6d2b0` 两次云端 generic/simulator build 通过，但 run `44672899545` 的 attempt 1、2 均在截图可见性检测超时，分别完成 0/24 和 1/24 场景；不能将构建成功等同于完整验收。官方包摘要与调查路径见 `work.md`，需要后续解决云端截图识别延迟并复核新图。

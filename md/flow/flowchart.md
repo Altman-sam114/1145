@@ -93,104 +93,49 @@ flowchart TD
   Drag -- "超过阈值" --> Box["框选玩家移动单位"]
 ```
 
-## 3. Agent X 主控迭代与云端验证流程图
+## 3. 自主迭代与任务恢复流程图
 
-读图说明：人工可以用 `agentx:` 给出总目标。Agent X 只负责拆分轮次和判断循环状态，不替代 Agent A/B/C。每个轮次仍由 Agent A 写提示词、Agent B 在 `main` 上实现并 push、GitHub Actions 生成未加密 artifact、Agent C 下载核对最新 `origin/main` run；之后 Agent X 才能判断继续、退回、暂停或完成。
+读图说明：用户直接提出目标，同一模型完成规划、开发、自查和验证。`work.md` 持续保存当前步骤与下一步，恢复上下文时先读再核对现场。纯文档不进入 CI；代码任务先确认云端入口能覆盖本轮相关范围，不静默扩为无关整套。必需验证失败或受阻时保留工作台，全部完成后才清空任务内容。
 
 ```mermaid
 flowchart TD
-  Human["人工给 Agent X 总目标\n范围、禁止项、验收标准"] --> AgentX["Agent X\n拆分小轮次并设定停止条件"]
-  AgentX --> RoundGoal["本轮目标\n清晰、有限、可验证"]
-  RoundGoal --> AgentA["Agent A\n分析本轮目标并写提示词"]
-  AgentA --> Prompt["md/prompt/vX（阶段）/vX.Y（任务）.md\n版本化实现提示词"]
-  Prompt --> Sync["Agent B\nfetch origin、切到 main、pull --ff-only origin main"]
-  Sync --> Implement["Agent B\n小步实现、更新必要文档、本地轻量检查"]
-  Implement --> Commit["main commit\nsubject: 版本号: 简要说明"]
-  Commit --> Push["git push origin main\n触发云端验证"]
-  Push --> Actions["GitHub Actions ci-results\n静态检查、plutil、generic iOS build"]
-  Actions --> Probe["单一24项清单 / 唯一云端设备\n1080秒工作deadline + 最多90秒诊断清理 < 21分钟step\n同设备有限boot/install/prewarm，实际CLI收尾回执"]
-  Probe --> Normalize["截图方向留证\nrawImage bytes/尺寸/SHA -> portrait 270 / native landscape 0\nsquare失败；记录角度/policy/最终image"]
-  Normalize --> Integrity["原子probe summary / 完整性双重门槛\n安装成功回执、HUD25、24次launch/PID/raw/旋转/final证据\n失败也保留已完成与未运行项"]
-  Integrity --> Artifact["always 未加密 CI 结果包\nmanifest、JUnit、build/launch日志、failure summary、xcresult\nprobe summary、云端负路径结果、24 PNG"]
-  Artifact --> AgentC["Agent C\ngh auth login 后下载最新 run 结果包"]
-  AgentC --> Verify["核对 origin/main 最新 commit\nrun id、run attempt、artifact、日志"]
-  Verify --> Gate{"验收是否通过"}
-  Gate -- "不通过" --> BackB["退回 Agent B\n列出阻塞问题和修复要求"]
-  BackB --> Fix["main 追加修复 commit\n再次 push origin main"]
-  Fix --> Actions
-  Gate -- "通过" --> XJudge["Agent X 判断\n继续、退回、暂停、完成"]
-  XJudge -- "继续下一轮" --> AgentX
-  XJudge -- "退回补充" --> BackB
-  XJudge -- "暂停等待人工" --> Pause["暂停\n权限、决策、冲突或同因失败"]
-  Pause --> Human
-  XJudge -- "总目标完成" --> Done["完成\n输出总目标闭环结果"]
+  Goal["用户目标与验收标准"] --> Resume["读取 AGENTS.md / work.md\n核对 Git、已有改动和相关源码"]
+  Resume --> Plan["work.md\n目标 / 小步骤 / 编辑范围 / 相关验证"]
+  Plan --> Implement["同一模型小步实现、自查\n同步必要文档并更新工作台"]
+  Implement --> Static["baseline 静态检查\ndiff / 链接 / 本轮相关配置"]
+  Static --> StaticOK{"静态检查通过"}
+  StaticOK -- "否" --> Implement
+  StaticOK -- "是" --> Docs{"纯文档任务"}
+  Docs -- "是" --> Accepted["检查目标与必需验证"]
+  Docs -- "否" --> Scope{"云端入口匹配本轮范围"}
+  Scope -- "否" --> Gap["记录入口缺口\n只补必要定向支持或报告受阻"]
+  Gap -- "可安全补齐" --> Implement
+  Gap -- "需用户决策" --> Pause["保留 work.md\n阻塞 / 证据 / 精确下一步"]
+  Scope -- "是" --> Push["安全同步 main / 仅提交授权内容\npush origin/main 并记录实现 SHA"]
+  Push --> Cloud["云端 generic build\n直接相关与必要关联验证"]
+  Cloud --> Artifact["同一模型下载未加密结果包\n核对 SHA / run / attempt / 真实日志与证据"]
+  Artifact --> Pass{"必需验证与验收通过"}
+  Pass -- "否且有新修复依据" --> Implement
+  Pass -- "阻塞或同因连续失败" --> Pause
+  Pass -- "是" --> Accepted
+  Accepted --> Remaining{"目标还有剩余步骤"}
+  Remaining -- "有" --> Plan
+  Remaining -- "无" --> Done["保存必要结论到长期文档/日志\n清空 work.md 任务内容并交付"]
 ```
 
-- v4.81：选中玩家机动单位显示分色命令意图线（攻/移/AMOV/HOLD），只读刷新。
+## 4. 当前完整云端入口与运行证据
 
-- v4.82：可见命中显示短促伤害飘字，只读、不改结算。
+以下图示描述现有完整入口，不是每轮必跑清单。当前 workflow 尚无按改动选子集的输入，真实触发范围和选择限制见 [测试规范](../test/test.md)；不能仅修改文档就宣称 CI 已裁剪。单次版本与验收结论见 [更新日志](../../update_log.md)。
 
-- v4.83：多选共用攻击目标显示 `FOCUS n` 集火标，只读。
+### 云端超时与失败留证
 
-- v4.84：选中战列舰/岸防炮显示舰炮射程圈，只读。
+读图说明：云端 build/simctl 经有限 watchdog；首轮 bootstatus 只有满足已知等待分类、完整回执与剩余预算才直接续等一次，中间无 fresh-state RPC 或 reboot。成功后进入安装与完整清单截图，失败也尽力进入 metadata/upload；各阶段限时以实际 workflow/脚本为准，强制销毁 runner 仍可能阻止留证。
 
-- v4.85：分层爆炸特效；多选面板 `FOCUS n Tgt` 摘要。
-
-- v4.86：Tank 分层履带 / 炮塔 / 光学件模型；CI 新增独立 land focus 截图探针。
-
-- v4.87：Artillery 履带 / 战斗室 / 长炮管模型；已知炮位炮口焰 / 烟尘，land probe 冻结炮线样本。
-
-- v4.88：Humvee 四轮装甲侦察车模型；机动陆军预创建沙地 / 油地方向胎迹与尘团，land probe 冻结双方 Humvee 扬尘。
-
-- v4.89：Mechanic 四轮工程车模型；预创建自动维修双层束与目标十字，land probe 冻结双方已知维修链路。
-
-- v4.90：确定性沙地色差 / 风蚀纹、按正交邻格连通的分层道路、山脊落影 / 亮暗面 / 碎石和油田污环 / 裂纹；CI 新增第十次 coast focus 地图截图探针。
-
-- v4.91：单选 / 多选战斗态势、面板主目标生命条、共享 FOCUS 目标短码 / 百分比 / 八段耐久；CI 新增第十一次 combat-ui 截图探针。
-
-- v4.92：玩家已知来袭攻击者单次快照、单选 / 多选 `IN` 摘要、选中目标方向箭头 / 标签和小地图告警圈；CI 新增第十二次 incoming-ui 截图探针。
-
-- v4.93：Battleship 分层舰体与双联主炮模型、双发舰炮齐射和复合水面命中；CI 新增第十三次 naval-salvo 截图探针。
-
-- v4.94：Coastal Battery 分层炮床、双联岸炮与后坐 / 尘浪反馈；CI 新增第十四次 coastal-battery 截图探针。
-
-- v4.95：Carrier 三机错列俯冲、双反舰弹与舰体命中；CI 新增第十五次 carrier-strike 截图探针。
-- v4.96：AA Truck 六轮雷达发射车模型、双弹错发与雷达跟踪反馈；CI 新增第十六次 mobile-aa 截图探针。
-- v4.97：Fighter 对水面舰艇 / 建筑使用双曲线翼下导弹、专用紧凑命中；CI 新增第十七次 fighter-strike 截图探针。
-- v4.98：Helicopter 双侧 pod 四枚短火箭、离散烟点与专用紧凑命中；CI 新增第十八次 helicopter-salvo 截图探针。
-- v4.99：机动地面 / 空中 / 水面单位预创建两档持续受损状态，单选 HP 行追加 `DMG/CRIT`；CI 新增第十九次 damage-state 截图探针。
-- v5.0：TACT 新增动态 `STOP`，统一撤销选中玩家机动单位的 move / path / attack / AMOV / HOLD / Carrier guard anchor，保留选择并显示 `STOP n`；CI 新增第二十次 stop-command 截图探针。
-- v5.1：TACT 新增 `TGT`，按当前视野、玩家已知与 `canAttack` 边界稳定循环目标，并让地图点击与循环集火共享攻击执行；CI 新增第二十一次 target-cycle 截图探针。
-- v5.2：玩家己方选择新增 26pt 屏幕尺度辅助半径与重叠候选稳定循环，精确敌军攻击和双击同型选择保持；CI 新增第二十二次 selection-cycle 截图探针。
-- v5.3：普通点击在精确实体之后、友军辅助之前增加合法敌军 26pt 屏幕尺度辅助攻击，按距离桶 / id 取首项且不循环，继续复用直接攻击 helper；CI 新增第二十三次 enemy-touch-assist 截图探针。
-- v5.12：选中 Blue 作战机动单位的选择圈低侧增加四个预创建武器就绪刻度，ready 显示青绿色、装填按 `attackTimer / effectiveAttackCooldown` 只读逐段显示琥珀；敌军、结构、Mechanic、pending / 空选择隐藏，复用二十四次既有云端截图探针。
-- v5.14：Carrier 实体树新增三个固定停机位舰载机轮廓；`refreshCarrierDeckAircraftVisuals()` 只读 Carrier HOLD 绑定翼队与 HEL/JET BuildOrder，绑定机体提亮、队列显示琥珀条、空位保持暗色，选中航母面板使用 `Deck 3PAD H/J`；不新增实体、生产、攻击或第 25 次截图探针。
-- v5.16：海空选择信息面板在保留原始事实 rows、颜色索引与目标血条的前提下，集中压缩 `ASW` / `SON` / `Rld` / `RLY` / `Q` / `W` / `GW` / `Esc` 等展示 token，并按缓存面板宽度做有界单行字号 / 水平 fitting；不新增状态、控件或第 25 次探针。
-- v5.17：小地图海军菱形与空军三角增加由已知目标 / 移动意图 / 镜像回退驱动的短朝向齿；选中 Blue 海空单位对合法已知目标显示红色目标齿、存在已知来袭时显示琥珀来袭齿；不新增状态、文字、命令或第 25 次探针。
-- v5.18：地图构建复用同一四方向岸线边表，在水邻 `.sand` / `.oil` 陆地侧增加缩进、低对比湿沙唇与稀疏高光，在水邻 `.ridge` 增加短暗色礁石轮廓 / 碎片；`.road` 不增加陆地侧装饰，节点只进入 `mapNode` 并受 `fogLayer` 覆盖，不新增 terrain、碰撞、寻路或第 25 次探针。
-- v5.19：既有 FOCUS / ATK 世界交战标注使用确定性的 effects-layer z 序与上下文字带；空军、海军目标按域抬高 FOCUS caption，目标生命段与 `ATK <shortCode>` 分离，继续复用玩家已知目标和既有 marker 清理链路，不改变攻击、迷雾或第 25 次探针。
-- v5.20：任务面板在既有标题与详情下方增加固定六阶段进度带；`updateHUD()` 从 `completedMissionStages` 和 `activeMissionStage()` 直接刷新已完成、当前、未开始的节点及连接线，`SKRM` 清空任务集合后自然恢复初始状态，不改变任务规则、奖励或战争迷雾。
-- v5.21：Battleship / Coastal Battery 视觉齐射保留确定性双 lane，普通播放给第二条 lane 增加 0.045 秒错列，并让运行时成对水柱按攻击者来袭方向错位与旋转；capture-only persistent 仍一次生成完整效果，未传攻击者位置的直接 helper 保留 entity-id fallback，不改变 fire 结算、伤害、迷雾或 24 次探针。
-- v5.22：Carrier 对水面目标的既有三机 / 双反舰弹 strike 在统一 `showCarrierStrikeImpact(...)` 中增加按来袭方向旋转的紧凑近舷水溅射和较小近失回响，保留舰体命中；普通节点复用既有清理，persistent capture 一次创建完整效果，移除 carrier fixture 的重复手动水柱，不改变 fire 结算或 24 次探针。
-- v5.23：Helicopter 既有 `showHelicopterRocketSalvo(...)` 共享入口按 `updateAirShadow(...)` 世界偏移在有效 `.sand` / `.oil` 投影锚点创建低透明压缩 rotor-wash 尘环、两侧短尘流和固定颗粒；普通 root 约 0.52 秒统一淡出移除，persistent capture 立即保留完整构图，不改变火箭、伤害、迷雾、AI 或 24 次探针。
-- v5.24：海军实体自有 `navalWakeNode` 增加按舰种尺度区分的艏部 V 形浅水冲洗、近 / 远段递减双侧尾流、亮色泡沫边与固定舰艉推进器扰流；Battleship 较窄、Carrier 较宽 / 较长，Submarine 保持低透明扰动，复用既有移动旋转、idle 隐藏、fog / death / `SKRM` 生命周期，不改变海军玩法或 24 次探针。
-- v5.25：Carrier 对已接受且玩家可知的 `.air` 目标增加短时 `CV INTERCEPT` 甲板脉冲、舰载战斗机拦截飞行、导引光迹与空中命中环；复用 `effectsLayer` 和现有清理链路，不改变 fire 伤害、范围、冷却、AI、护航、生产、迷雾或 24 次探针。
-- v5.26：命令条视觉 frame 与语义 hit frame 分离，当前页签 / 动作使用固定顺序、互不重叠且至少 44pt 的命中区；命令条 gap 与两端安全范围由 HUD inert guard 消费，不穿透 minimap / 世界、不清除 pending，也不新增探针。
-- v5.30：Fighter 对 `.air` 使用同一窄 helper 从双翼下点复用两次 guided trail，第二枚约错后 0.055 秒；运行时同时要求攻击者玩家可知与目标为玩家 / 玩家已知，门槛失败不回落通用单弹，仍只结算一次伤害 / 飘字 / 空中命中，并复用现有 24 次探针。
-- v5.31：Submarine 对 naval 使用互斥的玩家认知门槛；通过后显示单鱼雷与短窄扰流 / 气泡，水面舰只显示一次方向化水柱和一次舰体命中，未知来源不回落 generic tracer，sub-vs-sub 无水面舰水柱；统一结算和 sonar / `revealedUntil` / CONTACT / ASW / fog 不变，复用现有 24 次探针。
-
-### 云端超时留证（v5.39）
-
-读图补充：云端 build/simctl 先经过限时 watchdog；首轮bootstatus只有符合已知等待、完整回执、fresh同设备状态与预算条件才续等一次，中间不shutdown/reboot；成功进入安装与24项截图探针，失败也进入 always 元数据与上传阶段。
-
-v5.53 读图补充：generic build 独立 600 秒；模拟器所有命令 / 等待共享总工作 deadline，每个阶段输出开始 / 结束 / 耗时与心跳；finally 有界采集日志并只关闭所选设备。权威清单同时驱动执行、summary 与 manifest，结构化 summary 和全部 PNG 必须通过 runner 与 metadata 两次完整性核对。强制取消 / 销毁 runner 仍可能阻止留证。
-
-v5.54 读图补充：HUD 根 z=10000，高于 world/fog 累计深度（当前 fog 最大约 1411.8），不改迷雾认知或透明度。云端通过与 capture 相同的规范化入口运行真实 sips 不对称 RGB 角点回归，summary schemaVersion 2 保留旋转前元数据、角度和最终图像；raw PNG 原地规范化，不重复上传。当前 portrait 270 度策略来自已审阅 hosted 证据，不是自动方向识别；C 必须查看新 run 全部 24 官方 PNG，确认正向且无 fog 盖住 HUD，不能用宽高或本地旋转副本代替。
-
+读图补充：HUD 与 fog 保持独立层级，截图入口记录 raw 元数据、旋转策略与最终图像。当前 portrait 规范化策略来自已有 hosted 证据，不是任意 runtime 的自动方向识别；实际官方画面仍须确认文字正向、HUD 无遮挡，不能仅凭宽高或本地旋转副本判定通过。
 
 ### 战场优先 HUD 与云端契约
 
-读图说明：真实窗口几何先去重排队，初始化完成后在安全update点应用，布局非重入。注册HUDTextLabel显式保存完整sourceText，text仅为实际显示；每次从源文/base/固定锚点重算，至多两次缩字和九次Character前缀加ellipsis实测，按真实父局部bbox对齐，不依赖已失败的native单行截尾，不改slot/字号底线/容差。云端prewarm复用生产框/路由完成25组合，labels实测六阶段双fit和原态恢复；actual恢复与bbox合法性分别严格参与原门槛。显式GameRenderView宿主关闭自动剔除并保留兄弟顺序，实际SKView类名及两个false写入ready且被runner/metadata核对；这不证明GPU已呈现，前5图重复早停与全部24原图目视仍保留。v5.65投影已通过但前两图仍黑屏重复，不能因CPU合框/配置而接受视觉或小屏占屏。
+读图说明：真实窗口几何先去重排队，初始化完成后在安全update点应用，布局非重入。注册HUDTextLabel显式保存完整sourceText，text仅为实际显示；每次从源文/base/固定锚点重算，至多两次缩字和九次Character前缀加ellipsis实测，按真实父局部bbox对齐，不依赖已失败的native单行截尾，不改slot/字号底线/容差。云端prewarm复用生产框/路由完成25组合，labels实测六阶段双fit和原态恢复；actual恢复与bbox合法性分别严格参与原门槛。显式GameRenderView宿主关闭自动剔除并保留兄弟顺序，实际SKView类名及两个false写入ready且被runner/metadata核对；这不证明GPU已呈现，前5图重复早停与全部24原图目视仍保留。CPU配置/投影不能替代实际画面，也不能证明小屏占屏或视觉已验收。
 
 ```mermaid
 flowchart TD
@@ -224,7 +169,7 @@ flowchart TD
   Capture --> Gate
 ```
 
-读图说明：直接trace不是系统log推断。每次launch独立nonce，真实初始化阶段、fixture事实和稳定两帧后才能截图；任何后续几何失效会否定旧ready。snapshot只冻结截图后的已验证字节，保留live日志供诊断，不把后续stderr追加当作snapshot篡改；原预算与最小等待不变。
+读图说明：直接trace不是系统log推断。每次launch独立nonce，真实初始化阶段、fixture事实和稳定两帧后才能截图；任何后续几何失效会否定旧ready。snapshot冻结预热HUD或正式截图检查后的已验证字节，保留live日志供诊断，不把后续stderr追加当作snapshot篡改；原预算与最小等待不变。
 
 ```mermaid
 flowchart TD
@@ -238,7 +183,7 @@ flowchart TD
   Unique -- 否 --> Stop
   Unique -- 是 --> Seal[截图PID后再核latest ready / 冻结snapshot与hash]
   Seal --> Metadata[runner与metadata分别复核 / sceneReadinessOutcome / JUnit10含1跳过]
-  Metadata --> Review[C下载最新未加密ZIP / 全部24官方图目视]
+  Metadata --> Review[同一模型核对精确run未加密ZIP / 完整入口全部官方图目视]
   Stop --> Metadata
 ```
 
@@ -246,14 +191,14 @@ flowchart TD
 
 ### 同设备有界安装恢复
 
-读图说明：每次install有独立180秒cap但仍扣同一个1080秒deadline。只有实际CLI回执完整且失败明确可重试时，才允许一次同UDID就绪检查和第二次安装；预算不足、取消或永久/未知失败不绕路。receipt记录CLI信号发送与leader回收，不宣称系统安装服务或所有后代已清理。557/617秒为保留既有等待与命令运行余量的准入，不是最坏I/O保证。
+读图说明：每次install有独立180秒cap但仍扣同一个共享deadline。只有实际CLI回执完整且失败明确可重试时，才允许一次同UDID就绪检查和第二次安装；预算不足、取消或永久/未知失败不绕路。receipt记录CLI信号发送与leader回收，不宣称系统安装服务或所有后代已清理。557/617秒为保留既有等待与命令运行余量的准入，不是最坏I/O保证。
 
 ```mermaid
 flowchart TD
   Boot[既有同设备boot成功] --> Admit1{剩余至少557s}
   Admit1 -- 是 --> Install1[同UDID与App install1 cap180 / 实际CLI回执]
   Admit1 -- 否 --> Fail[失败或取消finally落盘 / 有界诊断与上传]
-  Install1 -- 正常exit0且回执完整 --> Prewarm[既有prewarm90s与settle5s / HUD25 / 原24图]
+  Install1 -- 正常exit0且回执完整 --> Prewarm[既有prewarm90s / HUD25 / 冻结snapshot / 原24图]
   Install1 -- 失败 --> Classify{实际回执完整且124超时或明确暂态}
   Classify -- 否或取消 --> Fail
   Classify -- 是 --> AdmitRecovery{剩余至少617s}
@@ -288,7 +233,7 @@ flowchart TD
   Absent --> Receipt[既有cli_receipt_complete窄证据链 / runner与metadata]
 ```
 
-### 同设备纯监控直接续等（v5.61）
+### 同设备纯监控直接续等
 
 读图说明：一次help必须有明确默认monitor-until-complete正文和唯一条件-b说明，不依赖标题或精确[-b]可选列表，支持已留证[-bcd]；缺失/含糊/矛盾仍拒绝，正式argv无-b/-c/-d。之后只有一次初始boot。首轮真实watchdog超时、完整CLI收尾且最后为已知非terminal等待，才直接申请同UDID第二monitor；没有中间fresh list或selectedState，明确失去该时刻runtime/dataPath/available/Booted观察，初选身份不是实时状态。接口允许boot前监控且无-b不自动boot，最终只有真实正常exit0才就绪。每条命令从原deadline重算557s安装保留和本CLI2s，预算或证据不够准确失败，不延长预算、不暗中再boot；原安装恢复不充当第三次启动等待。
 
@@ -310,11 +255,11 @@ flowchart TD
   Wait2 -- 正常exit0与完整回执 --> Ready
   Ready --> Gate[新policy仅3或4角色 / runner与metadata验证 / simulatorBootOutcome / JUnit10含1跳过]
   Fail --> Gate
-  Gate --> Review[C核对最新官方ZIP回执状态输出预算 / 全部24正式原图]
+  Gate --> Review[同一模型核对精确run官方ZIP回执与预算 / 完整入口全部正式原图]
 ```
 
 
-### v5.69 小地图呈现边界
+### 小地图呈现边界
 
 读图说明：世界事实只读投影到原内容框；直接图元夹框/相机框求交只影响呈现，不回写世界或改变点击坐标，也不需要离屏遮罩。
 

@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-10",
+  "tool": "built-in image_gen; no pixel editing",
+  "assets": [
+    {
+      "asset": "supply-cache",
+      "prompt": "Create ONE original production-ready transparent isometric scenery sprite for a finely detailed desert RTS game. A compact abandoned military supply cache: three stacks of weathered olive/tan wooden shipping crates with visible planks, metal corner brackets, faded stencilless surfaces and cloth tie-down straps; two charcoal steel fuel drums with subtly rusted rims and small lids, a folded desaturated olive canvas tarp draped across one crate, two sandbags, a small coiled rope. Asymmetric coherent grouping, no people, no weapons, no flags, no vehicles, no tent building, no text, no symbols, no lettering or logo. Orthographic camera 30 degrees elevation, 2:1 ground perspective, warm upper-left noon desert light, same high-quality finely textured pre-rendered 3D game art and warm earth palette as the supplied project farm reference. Fine realistic material detail and clean readable silhouettes, not cartoon blocks or a photo. Entire grouping centered in middle 70 percent with broad genuine transparent alpha space on every side, all objects fully visible. No sand slab, no pedestal or ground rectangle, no floor plane, no white/checkerboard matte, no colored haze, no outline/glow. Only tight small contact shadows; outside props and shadows must be fully transparent. Wide low composition designed to read at 56 game pixels wide. Reference is for style only, not an edit target.",
+      "reference": "DesertFrontline/Art/Scenery/desert-farm.png",
+      "status": "candidate only; v6.23 cloud still pending",
+      "source": "/Users/a114514/.codex/generated_images/01a1c401-6679-79d0-9504-4be278dcfcc3/exec-440e26f3-e0b4-4353-ad13-d4ac17a34785.png",
+      "savedFile": "/Users/a114514/.codex/generated_images/1/v6.24-supply-cache.png",
+      "width": 1774,
+      "height": 887,
+      "mode": "RGBA",
+      "contentBBoxAlpha32": [
+        367,
+        114,
+        1336,
+        783
+      ],
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "bytes": 1403081,
+      "sha256": "be03405d943528cfceb6a68203b768dd9014b9508007fb592d8231404357ec9c"
+    }
+  ]
+}

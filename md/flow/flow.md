@@ -13,17 +13,19 @@
   -> README、测试规范、更新日志记录当前事实
 ```
 
-协作验证数据流：
+自主开发与验证数据流：
 
 ```text
-人工单轮目标 / Agent X 总目标
-  -> Agent X（可选）拆分轮次目标并调度 Agent A/B/C
-  -> Agent A 生成版本化提示词
-  -> Agent B 在 main 上实现、本地轻量检查、commit、push origin/main
-  -> GitHub Actions 云端 build / 静态检查 / iOS Simulator 启动探针
-  -> 未加密 CI 结果包
-  -> Agent C 下载并核对 manifest / JUnit / xcodebuild.log / simulator-launch.log / failure summary
-  -> Agent X 或人工根据验收结果判断继续、退回、暂停或完成
+用户目标
+  -> 同一模型核对现场，在 work.md 写目标、步骤、编辑范围与验收
+  -> 读取相关源码，小步实现与自查，持续更新工作台
+  -> baseline + direct + optional 相关验证
+     -> 纯文档：静态 diff / 链接 / 规范一致性检查，不触发 CI
+     -> 实现：先确认云端入口匹配范围，再提交 main / push origin/main
+        -> GitHub Actions 编译与相关运行验证 -> 未加密结果包
+        -> 同一模型核对精确 SHA / run / attempt、日志和实际证据
+  -> 有剩余目标就更新 work.md 继续；受阻则保留现场与下一步
+  -> 全部完成后保存必要结论，清空 work.md 的任务内容并交付
 ```
 
 ## 2. 当前核心执行流
@@ -38,7 +40,7 @@
 6. `GameScene.update(_:)` 先确认初始化完成、应用外部待处理几何，再推进施工、生产、支援冷却、经济、占领、维修、移动、战斗、AI、迷雾、死亡清理、任务进度、胜负和 HUD。HUD 布局非重入；HUD25 内部尺寸变化不进入外部请求队列，期间真实窗口变化保留到恢复后处理。
 7. 触摸事件在 `touchesBegan/Moved/Ended` 中分流到 HUD、迷你地图、双指平移缩放、框选、建筑预览、支援技能目标、集结点、attack-move、选中、移动和攻击。
 
-仅CI prewarm：原HUD25恢复/两帧ready后，异步一次对原worldNode按相机可见世界矩形、原hudNode按中心化HUD矩形做有界SKView离屏导出，不移动/隐藏/重挂节点。两张原始PNG写当前Documents/DesertCI/nonce，直接trace的render-diagnostics事件记录crop/尺寸/bytes/SHA、几何版本、核心事实前后指纹、窗口状态与错误。runner在原HUD收集后、terminate前按选定设备/当前bundle/nonce安全路径读取，归档为diagnostic-world/hud.png和render-diagnostics.json。此数据非正式gate，不替代24屏幕图或改变ready；收集错误留证，取消/原deadline仍传播，普通游戏与正式24launch不导出。
+仅CI prewarm：原HUD25恢复/两帧ready后，异步一次对原worldNode按相机可见世界矩形、原hudNode按中心化HUD矩形做有界SKView离屏导出，不移动/隐藏/重挂节点。两张原始PNG写当前Documents/DesertCI/nonce，直接trace的render-diagnostics事件记录crop/尺寸/bytes/SHA、几何版本、核心事实前后指纹、窗口状态与错误。runner在原HUD收集后、预热快照冻结前按选定设备/当前bundle/nonce安全路径读取，归档为diagnostic-world/hud.png和render-diagnostics.json。此数据非正式gate，不替代24屏幕图或改变ready；收集错误留证，取消/原deadline仍传播，普通游戏与正式24launch不导出。
 
 ## 3. 核心状态对象 / 模块
 
@@ -203,7 +205,7 @@ AI 参数：指挥间隔、收入加成、每轮建造数、进攻组规模、�
 - HUD 每帧由 `updateHUD()` 汇总金钱、收入、队列、任务、兵力、AI 状态、选择信息和按钮状态。
 - `updateMinimap()` 仍按既有 `isKnownToFaction(...)` 过滤并重建 blip；海军菱形和空军三角额外挂载少量只读朝向齿，优先读取合法已知 `attackTarget`，再读取 `attackMoveDestination` / `destination` / `path.last`，无意图时回退 `node.xScale`。选中的 Blue 海空单位仅在合法已知目标或 `incomingThreatsByTargetID` 存在时显示短红色目标齿 / 琥珀来袭齿，不改变小地图点击、迷雾、命令、战斗或实体状态。
 - 选择信息面板仍由 `singleSelectionInfo(...)` / `groupSelectionInfo(...)` 提供事实 rows；`updateSelectionInfoPanel(...)` 只在写入四/五个单行 label 时集中执行海空高频 token 短码（如 `ASW`、`SON`、`Rld`、`RLY`、`GW`、`Esc`）和基于缓存面板宽度的有界字号 / 水平 fitting。该适配不改颜色索引、目标血条、HP / 目标 / 距离 / ready / incoming / Carrier deck 与 guard 状态，也不改变触控、战斗、声呐、迷雾或生产。
-- `layoutHUD()` 重建清空旧节点、样式、文本与命中字典；分类改为左下横栏，动作 dock 按当前页收口，compact 选择面板限宽 300pt、大屏420pt。SKRM 恢复 tactical；CI 环境页只影响 capture 初始页。
+- `layoutHUD()` 重建清空旧节点、样式、文本与命中字典；分类沿左侧竖排，底部动作 dock 按当前页收口，顶部选择面板位于任务与小地图之间，compact限宽320pt、大屏420pt并按剩余空间收窄。SKRM恢复tactical及收起详情；CI环境页只影响capture初始页。
 - 注册标签使用稳定 slot/action/page ID；HUDTextLabel.sourceText 是显式完整源文，生产写入、追加和消息恢复只写该字段，text 只作显示，不从上次显示猜源。fitHUDLabels 每次从 source/base/固定slot锚点重算，最多两次缩字，floor仍min(8,base)，内部留1px量化余量但最终仍测真实bbox。仍超框则对至多前256个完整Character加ellipsis做最多9次二分实测，保留确已合框的候选，不能合框的非空ellipsis准确失败；每标签最多15次frame读取。preferred width为0，不再依赖v5.62已失败的native单行截尾；最后按父局部bbox对齐，不改slot/0.5容差/字体/scale，选择行仍走原独立fitter。
 - 小地图地形、blip、相机框在同一 crop 下，`minimapFrame` 仅代表可点击内容带；投影与逆换算委托 `HUDLayout.mapPoint/worldPoint`，header/footer 不参与聚焦。
 - prewarm 唯一进程可通过 `DESERT_CI_HUD_CONTRACT=1` 运行同源 Swift 五尺寸乘五页契约，记录框/route/标签/重建、静态触摸与切页状态不变和面积比例；每组合roundTrip另以0.72/1/1.58调用真实投影helper并检查world/HUD中心、偏移和逆换算，共75个节点坐标样本，记录cameraProjectionSamples=3。完成后恢复实际尺寸/inset、页、选择、队列、pending、相机两轴scale、world变换、消息与触摸起点，写 `Documents/DesertCI/<launch nonce>/hud-layout-contract.json` 并直接输出路径、bytes/SHA。正式24 launch禁用此入口；它不是真实触摸或多尺寸屏幕认证。
@@ -232,31 +234,27 @@ AI 参数：指挥间隔、收入加成、每轮建造数、进攻组规模、�
 - 数据/状态层：`GameScene` 字段、`GameEntity`、`BuildOrder`、`BattlefieldControlPoint`。
 - 模型层：`EntityKind`、`VeterancyRank`、`SupportPower`、`HudAction`、`AIDifficulty`、`MissionStage`。
 - 规则层：`GameScene` 内的 update、command、build、combat、AI、fog、victory 系列函数。
-- 测试层：默认本地轻量检查加 GitHub Actions 云端 generic iOS build 结果包；人工明确要求时补本机 `xcodebuild` 和设备/模拟器检查，规范见 `md/test/test.md`。
+- 测试层：本机只做静态轻量检查；编译、运行、探针与回归默认云端执行，只选择本轮相关验证。除非用户特别要求，不运行本机编译或模拟器，规范见 [md/test/test.md](../test/test.md)。
 
-## 7. 云端协作验证流
+## 7. 自主迭代与云端验证流
 
-- 角色召唤：`agenta` / `a:` / `A:` 召唤 Agent A，`agentb` / `b:` / `B:` 召唤 Agent B，`agentc` / `c:` / `C:` 召唤 Agent C，`agentx` / `x:` / `X:` 召唤 Agent X；无前缀时按普通 Codex 任务处理。
-- Agent X 是主控调度角色，接收人工总目标后拆分小轮次，但不直接替代 Agent A、Agent B 或 Agent C。
-- Agent X 的标准闭环是：拆分本轮目标 -> 要求 Agent A 写版本化提示词 -> Agent B 实现并 push -> GitHub Actions 生成 artifact -> Agent C 下载验收 artifact -> Agent X 判断继续、退回、暂停或完成。
-- Agent X 每轮都必须以 Agent C 对最新 `origin/main` artifact 的结论为门槛；不能跳过 Agent C，也不能用旧 run、本地输出或文字汇报代替 artifact 验收。
-- Agent X 遇到连续阻塞、连续无有效 diff、同因 CI 连续失败、权限/账号/密钥/付费服务需求、冲突归属不明或用户要求停止时，必须暂停或结束循环并说明原因。
-- Agent A 只写版本化实现提示词，提示词必须包含 `main` 同步、commit、push、GitHub Actions、artifact 和 Agent C 下载核对要求。
-- Agent B 每轮从最新 `origin/main` 开始，在 `main` 上小步实现，先跑本地轻量检查，再 commit 并 `git push origin main`。
-- GitHub Actions 在 `main` push 或手动触发时运行 `ci-results.yml`；前二十二次保持既有 HUD、命令、地图、战斗、受损、STOP、target-cycle 与 selection-cycle 探针，第二十三次使用 land focus 与 capture-only `enemy-touch-assist` 生成 `simulator-enemy-touch-assist.png`。该场景将镜头缩远到 1.58，编排两个 Blue AA Truck 和一个玩家已知 Red Fighter，用确定性 precondition 证明点击点位于 Fighter 精确 footprint 外、26pt 屏幕辅助范围内，再真实调用敌军辅助攻击 helper，用于核对两车共同锁定、两条攻击意图线、`ATK TAP JET`、目标态势和完整 HUD；普通 App 不进入 capture-only 写入。二十三次启动均独立解析 PID、截图并检查存活。
-- CI 执行层用 `ci/probes.json` 单一清单驱动全部 24 次正式 launch / 原场景与输出名；`ci/simulator_probe.py` 用共享 1080 秒 monotonic deadline 顺序管理 simulator build、确定性 runtime / iPhone 选择、同设备有条件启动续等 / 有限 prewarm 重试和 capture，另有最多 90 秒诊断 / cleanup，低于 step 21 分钟。可用 runtime 须满足构建 app 最低版本且不高于所选 SDK，按 runtime 版本降序、iPhone name / UDID 升序选择，不创建 / 下载 / 切换设备。每阶段原子更新 `simulator-probe-summary.json`，含身份、预算 / 耗时、设备、状态、PID、图像校验和失败进度；直接管理单命令进程组，无嵌套 watchdog 逃逸。每图须有效 RGB/RGBA PNG、横屏、截图后 PID 活跃，全部 24 项成功且 metadata 再验通过才允许 CI 成功；负路径测试只在 Actions 标准库测试执行。失败 / 取消尽力保留 summary 并有限清理选定设备，强制终止 runner 无法保证上传。
-- 启动先单次云端cap10s保存bootstatus help原文/真实回执，局部helper要求明确默认monitor-until-complete正文及唯一条件-b说明；标题/精确可选列表不作监控判据，支持已留证的[-bcd]，缺必要语义/含糊/矛盾/错误仍失败。正式两次启动等待不带-b/-c/-d，不启用其他选项；receipt前置、四键语义结构、metadata重验不变。仅一次初始boot（正常exit0或真实正常非零且精确already-Booted诊断），随后至多两次同UDID纯监控bootstatus，各不超过240s。只有首轮真实watchdog124、完整CLI收尾及最后完整非terminal迁移/System App等待，才直接申请第二monitor；不再做中间fresh list RPC，不产生selectedState。此处失去一次runtime/dataPath/available/Booted现场观测，selectedDevice只绑定最初选择，不假称实时不变；官方接口允许boot前监控且无-b不自动boot，最终仍须真实正常exit0。取消/收尾不明/未知或不完整wait、第二轮失败即停，无中间shutdown/reboot/第三次启动等待；finally同设备cleanup与既有安装恢复保持。
-- 启动每条命令实际cap为requested与`remaining-557-2`的较小正值，help requested10、初始boot60、bootstatus240；command层在发命令前用同一deadline重算，2s只扣一次，首wait收尾/保存/调度开销同样扣原deadline。557来自原安装180+CLI2+prewarm95+全部wait100+命令余量180，未降低安装557/617门槛或重置deadline；不足则第二admission denied且不dispatch。boot schema1/policy `same-device-monitor-continuation-v2`只允许help/initial/wait1或再接wait2的3/4角色链，绑定run/SHA/attempt/version/初选设备，原子记录commands/admissions、实际argv/回执、独立输出bytes/SHA、最后等待分类/决策、monotonic起止/remaining/effective cap；runner与metadata独立拒绝旧policy、state RPC与伪造selectedState，manifest仍单列simulatorBootOutcome。CLI回收不证明OS迁移持续或系统服务停止，Booted文本和后时刻diagnostic不替代最终正常bootstatus exit0；首次选择与finally诊断list保持，未承诺续等更快。
-- 安装走独立180s cap与最多两次同UDID/App尝试；首次准入557s，只有CLI回执完整的watchdog124或窄白名单暂态诊断才可在617s准入后做同设备60s bootstatus并再次检查557s重试。永久/未知/取消/收尾不明、恢复或第二次失败立即停止；不添加设备切换、App清空或全局服务重置。保留95s prewarm/settle、原24 wait合计100s与180s后续命令运行余量，非最坏I/O保证。installation schema1记录身份、admissions、attempts/recovery、实际进程receipt、输出bytes/SHA与时序，finally原子落盘；成功真实exit0才进入prewarm。runner与metadata分别复核安装、HUD25和24PNG，manifest/JUnit单列安装；receipt仅证明所记录CLI信号发送/leader回收结果，不证明系统服务或所有后代已死。
-- v5.57 runner 为每次 launch 创建独立 nonce 与直接 stdout/stderr 文件；仅云端 cap10s 保存 `simctl help launch` 核对重定向选项。保留 prewarm 90s、settle 5s、正式8s/4s最小等待；正式就绪窗口从 launch 返回起最多30s且扣原1080s deadline。就绪/报告失败立即早停，保留 trace/已取得 PNG，后项 not_run，不追加场景 launch。
-- HUD25 读取只使用本 run 所选设备的 `dataPath`，检查路径仍在其 App Documents 固定 nonce 子目录、非 symlink/越界、最多1MiB，并核对该容器自身 metadata 的 bundleId；不依赖 `get_app_container`，不扫描其他设备/容器。复制报告身份/PID/nonce及 bytes/SHA 同 ready 描述符一致，metadata再次核对。
-- prewarm terminate 后、每项截图/PID 后有界冻结所读直接 trace 为 snapshot：latest ready 必须仍等于取证所用 ready，不接受新几何或新 ready 偷换。后续 live stderr 仅为诊断，不改变已冻结 snapshot；snapshot bytes/SHA 和各项身份由 runner/metadata 校验。前五个不同页最终 PNG 有重复 SHA 即留图早停，仅是旧画面失效保护，不证明 GPU 正确。manifest 单列 `sceneReadinessOutcome`；当前JUnit 10case 含独立simulator-boot与1个真实 skipped XCTest，原24图仍须 C 全部目视。
-- capture 由同一 `normalize_screenshot(...)` 入口先记录 rawImage bytes/尺寸/SHA，portrait 有界旋转 270 度、native landscape 保持文件不变、square 失败，再记录 rotationDegrees/policy 与最终 image/PID；summary schemaVersion 2 和 metadata 双重核验同一证据。raw 文件原地规范化、不额外上传 24 份副本；真实 sips 角点回归仅云端执行，C 仍须目视全部官方 PNG 的正向与 HUD 遮挡，不能由宽高推断真实 UI 朝向。
-- 第二十四次使用 coast focus 与 capture-only `naval-damage` 生成 `simulator-naval-damage.png`：约 29% HP Blue Battleship 与约 46% HP Red Submarine 保持在 Battleship 既有 230pt 声呐范围和玩家可见 tile 内，经 `updateFog(force: true)` / `isKnownToFaction(...)` 真实校验合法已知后，冻结 Red Submarine -> Blue Battleship 的 persistent 单鱼雷 / 短扰流气泡航迹、一次方向化水面命中与舰体命中，同时保留 Battleship 两档战损、Blue Battleship -> Red Submarine 的 `ASW HIT` 和单选战斗态势；场景不写 `revealedUntil`，也不新增第 25 次 launch。二十四次启动均独立解析 PID、截图并检查存活。
-- Agent C 必须用 `gh auth login` 后下载最新 run 的未加密结果包，默认放在 `/private/tmp/desert-frontline-c-review-<run_id>/`。
-- Agent C 只验收 `origin/main` 最新 commit 对应的 run id、run attempt 和 artifact；不能验收旧 run 或只看文字说明。
-- 验收失败时不默认回滚，退回 Agent B 在 `main` 上追加修复 commit，再 push 触发新 run。
-- 本轮制度不引入 `smalldata_test`、`develop`、`codeb/...`、候选分支或 PR 合并流。
+任务计划与进度写入 [work.md](../../work.md)，长期规则见 [AGENTS.md](../../AGENTS.md)。同一模型负责规划、实现、自查、云端证据复核和交付，不要求角色交接或先生成提示词。
+
+- 以本轮编辑记录选择 `baseline + direct + optional`，不因为其他会话或同一个大文件的无关内容扩跑 CI。纯文档在静态检查后收口，不为验收触发游戏构建。
+- 需要云端验证时，先核对实际入口与范围，再安全同步 `main`、仅提交授权内容并 push 到 `origin/main`。当前 workflow 对所有 `main` push 执行固定完整链路，尚无定向选择输入；入口缺口和处理边界见 [测试规范](../test/test.md)。
+- 同一模型等待精确实现 SHA 对应的 run/attempt，下载必要未加密 artifact，核对 manifest、JUnit、构建日志、失败摘要和相关实际运行证据。实现失败就有针对性修复或报告受阻，不回滚用户改动、不转为本机构建。
+- 每步更新 `work.md`；上下文恢复先读工作台再查现场。必需验证未完成就保留剩余计划，全部完成后将必要结论写入日志并清空任务内容。
+
+现有完整云端入口的执行与证据链如下；这描述已实现机制，不要求每次任务都执行整套：
+
+- `.github/workflows/ci-results.yml` 编排静态检查、工程格式、generic iOS build、模拟器运行、metadata 和未加密结果包；具体阶段限时和总预算以 workflow/脚本为准，不在流程文档逐版复制。
+- `ci/run_bounded.py` 对所属 CLI 进程组做有限 watchdog、取消传播和收尾留证；`ci/simulator_probe.py` 以共享 monotonic deadline 管理模拟器构建、云端可用 runtime/设备选择、同设备有限启动/安装恢复、prewarm 和 capture，不通过换设备或无限重试掩盖失败。
+- 当前启动续等先保存 help/实际 CLI 回执，至多一次初始 boot 和两次不带自动 boot 选项的同 UDID 纯监控；只有首轮明确可续等的 timeout/等待分类、完整收尾和剩余预算才进入第二轮，中间不做 fresh-state RPC 或 reboot。初选设备身份不是实时状态证明，最终真实正常 exit0 才就绪。
+- 安装只有在同设备/App、分类/预算准入和完整 CLI 回执满足时有限恢复；取消、永久/未知失败或收尾不明立即停止。回执只证明记录的信号/leader 回收事实，不证明系统服务或所有后代已停止。
+- `ci/probes.json` 是当前完整截图入口的场景、页、marker、focus、等待和 PNG 名称来源；完整入口的 runner 与 metadata 要求清单一一对应，不能静默跳项。场景 fixture 只用于 capture，不回写为普通 App 的玩法路径。
+- 每次 launch 使用独立 nonce 与直接 stdout/stderr；`ci/scene_evidence.py` 校验身份、初始化/fixture 事实、稳定帧、实际宿主/投影、就绪有效性与冻结 trace。HUD 报告只从所选设备当前 bundle 的固定 nonce 容器路径安全读取并检查 bytes/SHA，不扫描其他设备或复用旧报告。
+- 截图记录原始元数据、规范化策略与最终 PNG/PID，runner 与 metadata 分别核对；不同 HUD 页的重复图保护和官方画面目视不可用 CPU 契约替代。prewarm 离屏诊断只作非 gate 差分证据，不补正式屏幕图。
+- `ci/package_results.py` 生成 manifest/JUnit、失败摘要和项目报告索引；无独立 XCTest target 的事实准确记为 skipped。失败/取消尽力保留 summary、trace 与已有图像，仅清理所选云端设备；runner 被强制销毁时不能保证上传。
 
 ### CLI回收后只读组证据
 
@@ -265,7 +263,7 @@ AI 参数：指挥间隔、收入加成、每轮建造数、进攻组规模、�
 ## 8. 已确认铁律
 
 - README 只能记录已完成、可验证的当前功能。
-- 改 Swift 代码后最低要求云端 generic iOS device build 结果包通过；人工明确要求本机构建时再运行本机 generic iOS device build。
+- 改 Swift 代码后最低要求云端 generic iOS device build 结果包通过，行为变化补直接相关验证；本机编译/运行须用户特别要求。
 - Pending 模式必须互斥清理，避免建筑、支援、集结点、attack-move 状态交叉。
 - 新增单位/建筑必须同步考虑生产、AI、HUD、迷雾、支援资产、死亡清理、重开重置。
 - 新增 HUD action 必须同步 `HudAction`、标题/副标题、按钮颜色、处理逻辑、HUD 更新和 README 控制说明。
@@ -309,7 +307,7 @@ AI 参数：指挥间隔、收入加成、每轮建造数、进攻组规模、�
 THEATER 状态卡包含静态绿色 LIVE 指示点，仅为状态卡视觉层级，不创建运行态连接状态。
 
 
-### 当前小地图直接绘制（v5.69）
+### 当前小地图直接绘制
 
 `addMinimap` 使用普通 `minimapContentNode: SKNode`，不创建 SKCropNode/mask 离屏通道。地形点、动态实体/旗点完整子树的实际包围框经 `addBoundedMinimapNode` 夹入原内容带并留2pt描边余量；相机框与内缩1pt内容框求交。仅边缘符号呈现可略内移，生产 `HUDLayout.mapPoint/worldPoint`、点击/zoom/命令路由及敌军fog/sonar过滤不变。原HUD25的bands类别核对实际普通容器及子图元有限/框内。此窄改动是屏幕故障修复假设，仍以最新云端24正式PNG验收，不能由CPU边界或离屏诊断替代。
 
@@ -317,9 +315,9 @@ THEATER 状态卡包含静态绿色 LIVE 指示点，仅为状态卡视觉层级
 
 `EntityKind.artworkName/artworkDirectory/artworkWidth` 映射十种机动单位与十类设施；ImageIO 从 Bundle 的 `Art/Units` / `Structures` 以至多 384px 解码，`croppedArtwork` 一次性归一化透明边距，`unitArtworkTextures` 按种类缓存，同种实体与生产按钮复用。七类 `Art/Scenery` 共用解码 helper 和独立纹理缓存，仍挂原 `mapNode`。ready 验证全部实体实际挂图、环境纹理可加载并记录纹理尺寸，缺资源不能以旧形状 fallback 冒充成功。来源见 [原兵模说明](../art/v6.0-unit-art.md) 与 [设施及环境说明](../art/v6.5-production-art.md)。
 
-compact 选择卡使用64pt高双列事实槽，队列放标题右侧，生产布局、绘制和文字拟合同源；HUD契约另外验证事实槽互不重叠。所有原控件44pt门槛、pending互斥和恢复检查保持。
+选择卡默认收起为compact 44pt / 大屏52pt；展开后为compact 100pt / 大屏156pt，compact前四项事实双列、第五项全宽，队列放底部。生产布局、绘制和文字拟合同源；HUD契约验证事实槽互不重叠。所有原控件44pt门槛、pending互斥和恢复检查保持。
 
-`drawMap` 的基础菱形改为缓存 `SKSpriteNode` 材质：`terrainSurfaceTexture` 用本地确定性采样烘焙细粒沙/油/水纹理，道路和岩脊复用沙地表面，最多三种基础表面各五个变体，不在每帧重绘。地形逻辑、寻路与 fog tile 未改变；沿岸泡沫减弱，原道路连接、岸线、岩脊与 scenery 仍挂 mapNode。
+`drawMap` 的基础地表由唯一连续 `terrainSurfaceTexture` 承载，两张原创沙/水材质在世界坐标画布重复，道路与海岸共用该画布；油污、岩脊与 scenery 仍挂 mapNode。地图建立或 SKRM 时烘焙，帧循环不重绘；地形逻辑、寻路与 fog tile 仍来自原状态。
 
 云端先检查 source manifest/CRC/alpha/hash，模拟器 App 构建后再复核实际 bundle；PNG/JSON、原生屏幕图与实体 ready trace 共同组成证据，不能用资源检查代替 GPU 画面或真实触控。
 
@@ -331,9 +329,9 @@ CI初始化在原fixture结束前，用同一生产方向函数检查八向和�
 
 ## 战术提示渲染
 
-空军使用同一 `directionArtworkTextures` 解码两个4×2图集，`refreshAirArtworkFacings`只读移动/合法已知目标并保留停止朝向，固定世界格与高度，补偿父镜像。`auditAirDirectionArtwork`检查两机型八向/两镜像/几何及恢复；有实体时用实体，没有时配置未挂入场景/注册表的临时实体并明确记录detached-renderer，不改变对局。ready同时核对实际存活空军姿态，source/bundle逐格检查三个方向图集。细节与来源见[空军美术](../art/v6.11-air-directions.md)。
+空军使用同一 `directionArtworkTextures` 解码两个4×2图集，`refreshAirArtworkFacings`只读移动/合法已知目标并保留停止朝向，固定世界格与高度，补偿父镜像。`auditAirDirectionArtwork`检查两机型八向/两镜像/几何及恢复；有实体时用实体，没有时配置未挂入场景/注册表的临时实体并明确记录detached-renderer，不改变对局。ready同时核对实际存活空军姿态，source/bundle逐格检查当前manifest登记的全部方向图集。细节与来源见[空军美术](../art/v6.11-air-directions.md)。
 
-HUD采用正常宽度Avenir Next标题、石墨色面板与柔和边框；分类当前页用金色底线，pending用金色边/底线，可用STOP/Target用青色细线，不再常驻粗橙色整框。节点在布局阶段预建，刷新只改颜色/显隐；原HUDLayout/44pt命中、文字拟合与pending路由不变。仅固定云端air fixture移动MOVE/AMOV取样点及ATK目标位置，真实操作落点不变；ciCommandMarkerUnobscured通过实际节点含caption的累积框与SpriteKit坐标转换检查屏内安全区及HUD面板不相交。
+HUD采用正常宽度Avenir Next标题、石墨色面板与柔和边框；左侧分类当前页用金色竖线，pending用金色边/底线，可用STOP/Target用青色细线，不再常驻粗橙色整框。节点在布局阶段预建，刷新只改颜色/显隐；原HUDLayout/44pt命中、文字拟合与pending路由不变。仅固定云端air fixture移动MOVE/AMOV取样点及ATK目标位置，真实操作落点不变；ciCommandMarkerUnobscured通过实际节点含caption的累积框与SpriteKit坐标转换检查屏内安全区及HUD面板不相交。
 
 每个实体一次性预建三份commandIntent形状，刷新只更新路径/端点与显隐，取消选择不销毁；目标世界坐标经commandIntentNode.convert从entityLayer变换，抵消原实体父镜像。集火提示复用四份场景节点，改为空心括线/紧凑标签与细HP条，configureFocusFireMarker在SKRM移除effects子树后重挂同一根。所有意图、已知目标、HP、选择和消亡仍读原状态。
 
@@ -342,11 +340,11 @@ HUD采用正常宽度Avenir Next标题、石墨色面板与柔和边框；分类
 
 ## 海军方向与共享迷雾格边
 
-三类海军使用同一1536px/4×2解码入口与按kind缓存；战列舰160、航母176、潜艇116世界格，均中心锚点/高度8，原单幅继续作生产头像。坦克、空军和海军共用updateDirectionalArtworkFacing及artworkFacingDirection，只读原destination/己方已知存活target，不改动作与战斗。航母图内已含静态停机，因此原三份实时护航/队列cue移到舰体下方选中信息行并抵消父镜像，避免固定角度图形覆盖八向甲板；cue仍只读原guard wing/buildOrders，没有新资产计数。原renderer各自pivot与层级保留；原fixture在同一入口检查三舰八向/两父镜像/两次几何/精确恢复。ready附navalDirections：每kind正/负/几何mask逐方向置位，完整值255；明确entity或detached-renderer并核对实际存活舰体姿态。位掩码保留所有八向采样，避免随模型种类增长越过既有8000字节单行预算；不放宽原门槛。六个图集/31资源来源见[完整海军美术](../art/v6.13-naval-directions.md)。
+三类海军使用同一1536px/4×2解码入口与按kind缓存；战列舰160、航母176、潜艇116世界格，均中心锚点/高度8，原单幅继续作生产头像。坦克、空军和海军共用updateDirectionalArtworkFacing及artworkFacingDirection，只读原destination/己方已知存活target，不改动作与战斗。航母图内已含静态停机，因此原三份实时护航/队列cue移到舰体下方选中信息行并抵消父镜像，避免固定角度图形覆盖八向甲板；cue仍只读原guard wing/buildOrders，没有新资产计数。原renderer各自pivot与层级保留；原fixture在同一入口检查三舰八向/两父镜像/两次几何/精确恢复。ready附navalDirections：每kind正/负/几何mask逐方向置位，完整值255；明确entity或detached-renderer并核对实际存活舰体姿态。位掩码保留所有八向采样，避免随模型种类增长越过既有8000字节单行预算；不放宽原门槛。完整海军图集来源见[完整海军美术](../art/v6.13-naval-directions.md)。
 
 fog tile使用精确tileWidth×tileHeight菱形并关闭形状边缘抗锯齿，去掉原1pt重叠造成的双层alpha格线。updateFog的0/0.48/0.86与visible/explored/support集合、敌军/潜艇合法性完全沿原代码；不加滤波或新可见性系统。仅云端ciFogSurfaceChecks逐节点核对实际path边界/位置、raster设置、与原集合一致的alpha，ready/runner/metadata保留shared-edge-fog-v1证据。实际是否消线且无裂缝仍以正式PNG目视为准。
 
-截图读取经`capture_scene_screenshot`：固定设备/PID/nonce/ready，首次45秒，在确认回收的watchdog超时后，或首图识别已知系统通知并等待6秒后，才允许原180秒总预算内第二次读取；候选按nonce/attempt独立命名，成功验证PNG后原子移动至正式路径，再沿用原规范化流程。`screenCapture`记录原始输出、进程回执和rawImage摘要，metadata独立复核；普通失败/取消/场景变化不重试。HUD分类删除重复副标题，保留标签注册/拟合与44pt命中；沙地/水纹在原5种材质缓存中烘焙，不新增实时节点或玩法状态。
+截图读取经`capture_scene_screenshot`：固定设备/PID/nonce/ready，首次45秒，在确认回收的watchdog超时后，或首图识别已知系统通知并等待6秒后，才允许原180秒总预算内第二次读取；候选按nonce/attempt独立命名，成功验证PNG后原子移动至正式路径，再沿用原规范化流程。`screenCapture`记录原始输出、进程回执和rawImage摘要，metadata独立复核；普通失败/取消/场景变化不重试。HUD分类删除重复副标题，保留标签注册/拟合与44pt命中；沙地/水纹在同一连续世界画布中烘焙，不新增实时节点或玩法状态。
 
 HUD分类节点现在只包含一个title，命令仍包含title/subtitle。CI就绪检查按节点名字核对精确文字集合、非空白/显隐/alpha，并在hudText附实际5个分类文字与2×命令数；parser和HUD审计同步单标题结构，不能用空/透明副标题满足旧两行计数。其余布局、44pt命中与路由不变。
 

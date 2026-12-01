@@ -2,7 +2,7 @@
 
 Desert Frontline is an iOS SpriteKit RTS prototype inspired by the gameplay shape of Desert Stormfront and the provided reference screenshot. Original transparent artwork supplies the mobile units, facilities and selected scenery; SpriteKit draws the terrain, HUD, fog and dynamic effects.
 
-- Tactical HUD visual system: a dark glass command console with a Blue Command resource strip, gold mission card and progress rail, cyan tactical map / selection cards, compact force-status readout, and a dedicated bottom command dock. The five single-row pages retain large, separated touch targets, page/action state highlighting, and existing command semantics while making the battlefield the visual focus.
+- Tactical HUD visual system: a graphite command console with a clear resource strip, gold mission card and progress rail, cyan tactical map / selection cards, compact force-status readout, and a dedicated bottom command dock. Five categories sit along the left edge, with current-page actions in one bottom row. Large, separated touch targets and page/action highlighting preserve the existing commands.
 
 ## Current Features
 
@@ -33,14 +33,14 @@ Desert Frontline is an iOS SpriteKit RTS prototype inspired by the gameplay shap
 - Non-Recruit units show SpriteKit veterancy badges above the unit, and the selection panel reports rank, XP, kills, effective stats, ASW attack capability, sonar range with known enemy submarine contact counts for selected player active sonar sensors, player submarine temporary detection or known enemy sonar contact state, group ASW/sonar summaries with deduplicated known submarine contacts for selected player sonar sensors, and group veterancy distribution.
 - Selecting player active sonar sensors overlays their sonar coverage rings on the battlefield; selecting player Carriers or Battleships overlays warm escort radius rings; selecting bound Carrier guard aircraft overlays a guard-radius ring on the anchor Carrier, and selecting a player HOLD Carrier overlays its own guard-radius ring even without bound guard aircraft; multi-selection shows multiple rings, while unfinished Sonar Buoys, enemy sensors, enemy high-value naval units, unbound aircraft, non-HOLD Carriers, and non-selected units do not show these selection-derived guard visuals.
 - Tactical support powers from the bottom command bar: `SCAN` reveals a target area from an operational HQ or Radar Outpost, `REPR` restores damaged friendly assets, `AIRS` calls an air strike, and `BARR` calls naval fire support with economy costs, cooldowns, asset requirements, map effects, button subtitles that show cooldown seconds, specific missing asset hints such as `need HQ/RAD`, `need HQ/MECH`, `need AF/CV`, or `need BB/CV`, a funds shortfall such as `need $350`, or the price when ready with an asset and enough money, and target panels that show `Asset ready` / `Need` support-asset status.
-- Battlefield-first deep-blue/sand-gold HUD: a 28pt resource strip, five horizontal lower-left pages (`Orders`, `Build`, `Air`, `Fleet`, `Support`), and a bottom dock that hugs only the current page's actions. All 26 commands remain available; active and armed pages keep distinct restrained gold outlines.
+- Battlefield-first deep-blue/sand-gold HUD: a 28pt resource strip, five vertical left-side categories (`Orders`, `Build`, `Air`, `Fleet`, `Support`), and a bottom dock that hugs only the current page's actions. All 26 commands remain available; active and armed pages keep distinct restrained gold outlines.
 - The HUD uses the actual window safe-area insets. Tabs, actions, selection `Info` / `Close`, and minimap zoom controls have non-overlapping targets of at least 44pt. Visible panels and rail/dock gaps consume single-finger touches without issuing battlefield orders or clearing a pending command. Short messages fade out completely, including their background, and release their former area to the battlefield. Mission, messages, selection, and queues have bounded text slots; the minimap separates its title, clickable map, and zoom footer.
 - Mission objective panel with automatic stage completion: secure oil, capture front-line flags, secure any two operational coastal assets with `SY` / `SON` / `CB` progress summary, deploy mixed land/air/naval forces, and break enemy production for one-time resource rewards, then destroy the Red HQ with HP intel and attack-move guidance shown only when the HQ is player-known. A compact six-stage progress strip distinguishes completed, active, and pending objectives without changing mission rules.
 - Unit selection, select-all army button, hold-position guard orders with `HOLD` button subtitles that switch from `guard` to `CV GW` for selected Carriers or `CV rel` for selected bound guard aircraft, one-tap `STOP` command cancellation with a selected active-order count / idle subtitle and `STOP n` world confirmation, `AMOV` subtitles that show `CV rel` when the current attack-move selection would release Carrier guard aircraft, Carrier HOLD guard-wing assignment for nearby friendly operational Helicopters/Fighters with lightweight Carrier anchor binding, short `CV GUARD` assignment cues, station keeping, and Carrier-near known threat priority, attack-move advances, move orders, attack orders, health bars, short floating damage numbers on player-visible hits, layered smoke/fire/debris explosions, and persistent low-occlusion damage states on mobile surface/air units: `DMG` at 62% HP or lower adds a short domain-positioned smoke/scorch cue, while `CRIT` at 35% or lower adds denser smoke and a compact fire point. `STOP` clears move, path, direct attack, attack-move, HOLD, and Carrier guard-anchor intent for selected live player mobile units while preserving selection; stopping a Carrier also releases its dependent guard anchors without issuing new orders to unselected wing aircraft. These entity-owned cues follow movement and fog visibility, clear as repairs cross the thresholds, and exclude Submarines. Automatic mechanic repairs, mechanic repair range feedback, and entity-owned faction-colored repair links with a bright target cross remain active; enemy links require both the Mechanic and target to be player-known. `TGT` adds a stable current-view target cycle that respects player knowledge and per-unit attack legality, with `CODE i/n`, `ATK i/n`, FOCUS, and command-intent feedback; incompatible selected units retain their old commands. Ordinary battlefield taps also use a 26pt screen-scale minimum radius for a player-known enemy that at least one selected operational combat unit can attack, with `ATK TAP CODE` confirmation and no enemy cycling.
 - Distinct battlefield command confirmations: successful formation moves show a thin cyan `MOVE` ground reticle, attack-moves show a dashed gold `AMOV` reticle, and successful direct attacks show a coral dashed footprint-aware ring with an `ATK <unit>` label below the player-known target. Each label has a dark backing and keeps the target center open.
 - Selected player mobile units keep a low-occlusion command intent line: cyan-green to move destinations, amber dashed to attack-move anchors, red dashed to player-known attack targets, and pale-gold to HOLD stations; deselection hides the lines without changing orders.
-- When two or more selected player units share the same player-known attack target, a red double-ring marker highlights that target with `FOCUS n <code> <hp>%` and an eight-segment target health bar without changing attack assignment. World FOCUS and direct-attack markers use deterministic effects-layer bands and domain-aware caption spacing so air and naval models keep their target ring, health segments, and `ATK <code>` cue readable when both markers coexist.
-- Every live unit and structure now uses the shared visual pairing of a faction-colored flagpole / swallowtail flag and a six-segment vertical durability tower. Filled segments follow the existing HP ratio and green/red threshold, empty segments remain visible for quick damage reading, and the legacy horizontal entity bar stays hidden so the flag, short code, selection ring, FOCUS/ATK markers, and domain effects remain legible. The compact tower sits beside the flag with its upper edge kept below the world-caption lane, is built once under the entity node, and follows the same fog, mirror, movement, repair, damage, death, and skirmish-reset behavior as the entity.
+- When two or more selected player units share the same player-known legal attack target, open coral corner brackets, a compact unit-code / HP / attacker-count caption and a thin target health bar highlight that target. Direct-attack markers keep their separate dashed ring and caption; these visuals read the existing target and HP without changing attack assignment.
+- Units and structures use a small faction-colored diamond and six horizontal health segments. Unselected full-health bars are subdued; selection or damage restores their contrast, and unit short codes appear on selection. Markers follow the original entity movement, mirror, fog, repair, damage, death and skirmish-reset lifecycle.
 - Selected living Blue combat units add four tiny low-side selection-ring readiness ticks. Ready weapons use cyan-green ticks; reloading weapons fill the fixed slots amber from the existing `attackTimer` against the veterancy-aware `effectiveAttackCooldown`, while dark slots remain as stable empty positions. The ticks are pre-created inside the entity selection tree, follow movement, mirroring, fog, damage, death, and skirmish reset, and stay hidden for enemies, structures, Mechanics, construction, pending modes, and empty selections without adding controls or combat state.
 - A single selected Blue Humvee, Tank, Artillery, Helicopter, or Fighter also shows a low-transparency isometric combat-range ellipse derived from its existing `attackRange`. The ellipse is a read-only entity-local cue that follows movement, mirroring, fog, death, and restart; multi-selection, AA Truck, SAM Site, Mechanic, structures, naval units, enemies, and pending modes keep their existing range or coverage visuals without the generic ellipse.
 - While attacking, the existing tactical selection panel prioritizes single-unit target HP/distance and weapon ready/reload state; multi-selection shows Combat/Engaged/Ready/Wounded/Critical counts, the primary target's attacker count and HP, nearest distance, and a compact color-coded target health bar.
@@ -77,9 +77,9 @@ The same role tag uses a stable presentation color: sand green for land, sky blu
 
 Selected squads show thin command lines and open target brackets with target HP and attacker count. Conventional guns use compact warm tracers, while naval wakes use softer broken foam so vehicle silhouettes stay visible.
 
-The battlefield HUD uses a 28pt resource strip, horizontal page tabs at the lower left, and only current-page actions in the bottom dock. On compact screens the default selection card and page rail are 44pt high, the action dock is 56pt, and the objective card is 36pt with room for its full short instruction. Details expand to 100pt with five facts and the full queue; the resource strip also shows a queue count while production is active. The upper-right minimap keeps its clickable map and 44pt zoom targets in a shorter frame. Commands use rasterized light-cyan symbols and production portraits. Drawing and hit routing share the same safe-area frames; two-finger pan/pinch keeps priority over HUD commands.
+The battlefield HUD uses a 28pt resource strip, five categories down the left edge, and one bottom row for current-page actions. The selection summary sits between the objective and minimap at the top. Tap Info to expand details downward; Close stays in the same position. On compact screens each category has at least a 48×44pt target, the summary is 44pt high, the action dock is 56pt, and the objective card is 36pt. Details expand to 100pt with five fact slots and the current queue; the resource strip also shows a queue count while production is active. A wide strip above the bottom commands remains available for battlefield taps. The upper-right minimap keeps its clickable map and 44pt zoom targets in a shorter frame. Commands use rasterized light-cyan symbols and production portraits. Drawing and hit routing share the same safe-area frames; two-finger pan/pinch keeps priority over HUD commands.
 
-- Tap `Orders`, `Build`, `Air`, `Fleet`, or `Support` in the bottom page bar to switch the bottom action dock: tactical orders and HQ focus; land production and structure placement; aircraft production; naval production; or support powers plus AI difficulty and skirmish restart.
+- Tap `Orders`, `Build`, `Air`, `Fleet`, or `Support` in the left page bar to switch the bottom action dock: tactical orders and HQ focus; land production and structure placement; aircraft production; naval production; or support powers plus AI difficulty and skirmish restart.
 - Command-bar hit areas are isolated from the visual shapes: tapping a page/action frame invokes only that existing command, while the row's gaps are consumed without changing pending modes or touching the map.
 - Tap a player unit to select it.
 - Double-tap a player mobile unit to select visible units of the same type in the current camera view.
@@ -109,193 +109,29 @@ The battlefield HUD uses a 28pt resource strip, horizontal page tabs at the lowe
 - Use `Army`, any unit production button, HQ focus, or AI difficulty to leave structure placement/rally modes.
 - Use `Restart` to start a new skirmish map variant.
 - Selecting a live, visible player Battleship, Carrier, or Submarine shows a low-contrast bow heading arrow; it follows naval movement and preserves the last heading when stopped.
-- Use the horizontal page bar and bottom action buttons to select the army, save or recall control groups, hold ground, attack-move, build units, focus HQ, cycle AI difficulty, place structures, or restart the skirmish.
+- Use the left-side categories and bottom action buttons to select the army, save or recall control groups, hold ground, attack-move, build units, focus HQ, cycle AI difficulty, place structures, or restart the skirmish.
 
-## Open In Xcode
+## Build And Run
 
-Open `DesertFrontline.xcodeproj`, choose the `DesertFrontline` scheme, and run on an iPhone or iPad target.
+Open `DesertFrontline.xcodeproj` to inspect the project and the `DesertFrontline` scheme. Compilation, App launches, simulator probes, and regression tests run in GitHub Actions by default; local Xcode/Swift builds or runtime tests require an explicit user request.
 
-The command-line validation used for this workspace was:
+When local simulator validation is explicitly requested, use only the existing `FAC4325D-7B12-430E-BE25-FBE5B741F02F` device. Do not create or select another local simulator. Cloud runners are not subject to that local UDID restriction.
 
-```sh
-/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild \
-  -project DesertFrontline.xcodeproj \
-  -scheme DesertFrontline \
-  -configuration Debug \
-  -sdk iphoneos \
-  -destination generic/platform=iOS \
-  -derivedDataPath build/DerivedDataDevice \
-  CODE_SIGNING_ALLOWED=NO \
-  build
-```
-
-The local simulator service in this environment was unavailable, so simulator launch was not verified here. The generic iOS device build succeeds.
+Build commands, verification selection, current CI limitations, and artifact requirements live in [the test policy](md/test/test.md). A successful build is not evidence of correct rendering, touch behavior, or long-running gameplay.
 
 ## Development Workflow
 
-Future Codex / programming-agent work should start from `AGENTS.md`, then read `update_log.md`, `md/flow/flow.md`, `md/flow/flowchart.md`, and `md/test/test.md`.
+Start with [AGENTS.md](AGENTS.md) and [work.md](work.md), inspect Git state, then read the relevant source and [current architecture](md/flow/flow.md), [diagrams](md/flow/flowchart.md), or [test policy](md/test/test.md). Do not reread all historical prompts and logs for every task.
 
-The project now uses an Agent A/B/C iteration loop:
+- One model owns planning, implementation, self-review, relevant cloud verification, and delivery. No role invocation or handoff prompt is required; subagents are not started unless explicitly requested.
+- Keep the active goal, small steps, progress, edit scope, evidence, blockers, and exact next action in `work.md`. Update it as work progresses and reread it after context compression. Once the task and required verification finish, move durable conclusions into the appropriate documents/log and clear the task content, leaving only the idle placeholder.
+- Work on `main`; when cloud validation is needed, safely sync and push only the task's authorized changes to `origin/main`, then review the exact implementation SHA/run/attempt and its unencrypted artifact.
+- Select `baseline + direct + optional` checks from this task's actual changes. Do not add unrelated CI tests or default to full regression. Current workflow selection limitations must be checked before triggering it; a Markdown rule alone does not implement selective CI.
+- Markdown-only work uses diff/link/consistency checks, not game builds or CI. Keep unrelated existing source, CI, and asset changes out of the task and its commits.
 
-- Agent A writes versioned implementation prompts under `md/prompt/`.
-- Agent B implements on `main`, runs local lightweight checks, commits, and pushes to `origin/main`.
-- GitHub Actions runs the cloud validation workflow and uploads an unencrypted CI results package.
-- Agent C downloads the latest `main` results package, checks the manifest, JUnit summary, Xcode build log, and failure summary, then either accepts the run or returns a fix list to Agent B.
+This README describes current player-visible behavior. Stable development rules belong in `AGENTS.md`, current architecture in `md/flow/`, reusable validation rules in `md/test/test.md`, and version/maintenance evidence in [update_log.md](update_log.md). [md/prompt/](md/prompt/README.md) is a historical archive, not the current execution contract.
 
-For larger goals, `agentx:` (`x:` / `X:`) starts the Agent X control loop. Agent X splits the goal into smaller Agent A -> Agent B -> Agent C rounds and decides whether to continue, return for fixes, pause, or finish after Agent C artifact review; it does not replace the A/B/C roles.
-
-Feature changes must update this README with current behavior. Test or verification changes must update both this README and `md/test/test.md`.
-
-## Collaboration And Cloud Validation
-
-The default validation path is `main` direct push plus GitHub Actions. Local full Xcode builds are kept for explicit requests or extra investigation; routine agent work should rely on the CI results package described in `md/test/test.md`.
-
-## v5.39 云端超时与失败留证
-
-云端 generic build 由 `ci/run_bounded.py` 限制 600 秒；模拟器由 `ci/simulator_probe.py` 共享 1080 秒 monotonic 工作预算，另预留至多 90 秒诊断 / 同设备 shutdown，内层 1170 秒小于 step 21 分钟硬限时。generic build step 12 分钟、job 45 分钟，metadata / upload 各预留 3 / 5 分钟。单命令保持 simulator build 420 秒、bootstatus 240 秒最多两次、launch 120 秒、截图 180 秒；v5.56 将 install 独立设为 180 秒，其余 simctl 60 秒，实际限时还会受剩余总预算约束并预留进程组终止时间。所有等待每 30 秒输出心跳。失败 / SIGTERM / SIGINT 后尽力原子保存进度、采集有界诊断、只关闭本 run 选定的唯一设备；metadata / upload 使用 always，runner 强制销毁仍可能无法上传。保留首次成功预热 90 秒通知消退、5 秒稳定等待和全部 24 次原场景独立截图 / PID 探针，不把静态截图当作动态玩法测试。
-
-## v5.41 云端目视口径
-
-小地图截图需显示右上北向箭头/N 标识与左下 `TACTICAL / TAP TO FOCUS` 提示；提示不遮挡地图 blip、camera box、缩放按钮或战区状态条。该节点仅为静态 HUD 视觉，不改变镜头和命令语义。
-
-## v5.42 云端目视口径
-
-小地图底部应显示与 `cameraRig.xScale` 同源的倍率读数，并与北向标记、camera box、缩放按钮和地图 blip 保持可读。读数为静态 HUD 状态映射，不改变缩放或输入。
-
-## v5.43 云端探针限时
-
-模拟器截图 `simctl io` 使用 180 秒 watchdog，应用 launch 使用 120 秒；install 自 v5.56 起独立使用 180 秒，其余 simctl 命令保持 60 秒，用于区分慢 runner I/O 与应用启动失败。
-
-## v5.44 云端目视口径
-
-小地图标题下显示 L/A/S 彩色域图例，不能遮挡地图、北向标识、camera box、缩放按钮或缩放读数。图例为静态 HUD 说明，不新增玩法状态。
-
-## v5.45 云端目视口径
-
-小地图图例显示 `LAND / AIR / SEA`，文字保持在地图标题区域内，不遮挡北向标记、camera box、缩放按钮或倍率读数。
-
-## v5.46 云端目视口径
-
-小地图倍率栏显示 `PINCH • TAP FOCUS`，文字不溢出 minimap、不遮挡缩放按钮或 camera box；仅为操作提示。
-
-## v5.47 云端目视口径
-
-小地图 `−/+` 按钮上方显示 `ZOOM`，不遮挡按钮、倍率读数、camera box 或地图内容。
-
-## v5.48 云端目视口径
-
-THEATER 状态卡右侧显示绿色 LIVE 指示点，与状态文字同层级，不遮挡小地图、标题或战区信息。
-
-The command dock visually separates the five navigation pages from the context-sensitive actions while preserving the same one-tap hit areas and command routing.
-
-## v5.53 Cloud Probe Reliability
-
-- `ci/probes.json` is the authoritative list of the same 24 capture scenes, names, waits and output PNGs. Launch, progress reporting and artifact paths derive from that list; prewarm is separate.
-- CI records installed iOS runtimes and chooses the latest available runtime between the built app deployment target and the selected simulator SDK, then sorts iPhones by name/UDID. There is no assumed faster older runtime, runtime download, extra device creation or device switching during retries.
-- Each stage atomically updates `simulator-probe-summary.json`: run/attempt/commit/version, selected runtime/device, budgets, timing, failure stage, last completed probe, per-probe status/PID/liveness and PNG byte count/dimensions/SHA-256. Only 24 complete independent launches with live PIDs and valid landscape PNG data pass the gate; metadata rechecks the same evidence. CRC/scanline validation cannot determine whether the rendered scene is visually correct, so Agent C still reviews all screenshots.
-- Cloud-only standard-library regressions cover watchdog cancellation, deadline propagation, incomplete/duplicate results, invalid PNGs, dead PIDs and failure-summary preservation. No local build, simulator operation or regression execution is part of this round. This maintenance is not a full UI reconstruction or a gameplay/performance certification.
-
-## v5.54 Capture Direction And HUD Occlusion
-
-- The HUD root uses a separate high render band above world effects and fog tiles, whose local depth offsets previously allowed black fog diamonds to cover command tabs and the minimap. Fog knowledge, opacity, combat and touch routing do not change; this is not a HUD layout redesign.
-- The cloud capture runner normalizes the evidenced hosted portrait canvas with a bounded 270-degree clockwise rotation, leaves native landscape PNGs unchanged and rejects square images. Each probe records pre-normalization `rawImage` byte count/dimensions/SHA-256, `rotationDegrees`, `normalizationPolicy` and final `image` evidence. Raw PNGs are not duplicated in the artifact; only their original metadata is retained before in-place normalization.
-- Cloud-only regressions run real `sips` against a tiny asymmetric RGB fixture and check exact corner positions, plus unchanged native landscape data and missing/inconsistent evidence failures. The same normalization path runs in captures and tests; runner and metadata both validate the evidence.
-- The 270-degree policy follows the reviewed iPhone 17 / iOS 26.5 hosted captures, not automatic UI orientation detection. Agent C must still inspect all 24 official PNGs for upright text, a bottom command dock and unobscured HUD. v5.53 passed CI technical checks but failed this visual gate; v5.54 passed review of run `39802364105`, without certifying later versions.
-
-## v5.56 Cloud Installation Evidence
-
-- v5.55 compiled successfully in the cloud but failed its 60-second simulator installation cap before prewarm; its redesigned HUD has no accepted runtime/visual result yet. This is not an established Swift compilation hang or a HUD assertion failure.
-- Installation now has a dedicated 180-second cap and at most two attempts on the same selected device and app. Only a confirmed watchdog timeout or an explicit narrow transient diagnostic permits one bounded 60-second same-device readiness check and retry; cancellation, permanent/unknown failures and unconfirmed CLI cleanup stop immediately.
-- Admission requires at least 557 seconds for an install and 617 seconds before recovery, reserving the existing prewarm/settle, all 24 waits and an operational command allowance. This does not guarantee worst-case I/O completion; the original shared deadline remains authoritative.
-- The artifact retains per-attempt output hashes, timing, admission decisions and actual CLI TERM/KILL/reap receipts. Runner and metadata both require a successful final installation before accepting the existing HUD25/24-PNG evidence. CLI receipts do not prove that system installation services or every descendant have stopped. v5.56 run `39820022963` installed successfully, but failed cloud review: only 18 captures completed, 14 lacked the HUD and repeated page images appeared; the HUD report was not collected and a real timeout-fixture receipt failed. Neither v5.55 nor v5.56 has accepted HUD visuals.
-
-## v5.57 Scene Readiness And Direct Cloud Evidence
-
-- Window size/inset changes are coalesced and queued, then applied only after initialization at the scene update boundary. HUD rebuilding is non-reentrant, and HUD25 internal fixture sizes cannot become external window requests. This is a localized lifecycle safeguard, not a proven diagnosis of the prior missing-HUD captures.
-- Cloud launches use unique nonces and direct bounded stdout/stderr stage traces bound to SHA/run/attempt/PID/probe/device. Actual map/entity/HUD-text/fog/fixture/camera facts and two stable `didFinishUpdate` frames are required before capture; later geometry changes invalidate old readiness. Normal games emit no CI traces or reports.
-- HUD25 is read from the selected device's authoritative data path and the current bundle's container metadata, within a fixed nonce-specific Documents directory, with identity/size/hash checks. No `get_app_container` RPC or container scan is required. The existing 90-second notification wait, 5-second settle, 24 definitions and 8/4-second capture waits remain unchanged.
-- Each successful capture freezes its post-screenshot latest-ready trace; subsequent live stderr is diagnostic, while frozen trace tampering fails the gate. An identical final PNG among the first five distinct HUD pages stops early and preserves evidence. This narrow check does not certify rendering or require all 24 images to be unique. Manifest/JUnit expose an independent scene-readiness gate; Agent C still reviews the latest official 24 images and HUD25 report.
-- All builds, real watchdog fixtures, regressions and device operations run only in Actions. v5.57 failed artifact review: both builds, all 64 regressions and the independent five watchdog checks passed, but startup consumed too much budget and the 557-second installation admission refused execution. No install, App scene, HUD25 or official PNG ran, so this is not a scene assertion failure or accepted HUD visual result.
-
-## v5.58 Same-Device Boot Continuation (Historical Policy)
-
-The following records the v5.58 policy; v5.61 replaces only its intermediate fresh-state requirement with direct monitor continuation.
-
-- Startup runs one bounded cloud-only `simctl help bootstatus` check (at most 10 seconds), retains the original help and CLI receipt, and requires explicit monitor/auto-boot-option semantics. Both startup waits use `bootstatus <selected UDID>` without `-b`; unsupported or unclear help fails closed instead of guessing.
-- There is at most one initial boot and two startup waits on the same selected runtime/device. Only a confirmed watchdog timeout with complete CLI cleanup and a final known nonterminal Data Migration or System App wait permits a fresh, single 10-second selected-device state query. It must still be available, Booted and have the same data path before a second monitor-only wait. Unknown errors, cancellation, incomplete cleanup or state, and the second failure stop without an intermediate shutdown/reboot. The existing installation recovery policy is unchanged.
-- Every startup command leaves the full 557-second installation admission reserve plus its own two-second CLI cleanup allowance; actual caps are recalculated against the original shared deadline. The 1080/90-second work/cleanup budgets, 240-second wait ceiling, installation admission, prewarm and all 24 capture definitions/waits remain unchanged. Scheduling or cleanup can still consume the remaining reserve; the original installation admission remains authoritative.
-- Versioned boot evidence retains run/device identity, command order/argv, help semantics, raw output hashes, real CLI receipts, fresh state and timing/admission decisions. Runner and metadata independently gate this chain; the manifest adds `simulatorBootOutcome` and JUnit has ten cases including the accurately skipped XCTest. Missing App evidence remains a separate failure rather than a claimed HUD assertion result.
-- Cloud regressions retain the original 64 methods and add 19 fake-clock/CLI boot-policy methods (83 total), plus the independent five watchdog checks. v5.58 passed those cloud regressions and both builds, but failed review: the help parser rejected the real `[-bcd]` interface and monitoring paragraph before any initial boot, install or App execution. There are no HUD25 or official PNG results for that run. These synthetic branches do not prove a real continuation, and removing the prior shutdown/boot cost alone would save only 17.324 seconds, less than the observed 19.848190-second admission gap. No local tests, builds or device operations run.
-
-## v5.59 Boot Help Semantics Compatibility
-
-- Only the help parser changes: it requires the explicit default monitoring-until-complete paragraph and one unambiguous conditional `-b` description, without depending on the title or an exact optional-usage list. The real `[-bcd]` help, CRLF and reasonable wrapping/spacing are covered; missing, ambiguous, conflicting or automatic-default-boot claims still fail closed. Production startup passes none of `-b`, `-c` or `-d`, and all existing receipt checks, scheduling, budgets and gates are unchanged.
-- The 442-byte official help from run `39841781150` is retained as a provenance/hash-bound regression fixture, not current device evidence. The old minimal help was synthetic, not a verified older Xcode interface: synthetic legacy positives now include the completion paragraph, while the old title-only minimum is a negative. No claim of unverified older-version compatibility follows from these tests.
-- All 87 regressions and the independent five watchdog checks passed in v5.59, as did both builds and the real help check. C still rejected run `39845000713`: one initial boot succeeded, but the first 240-second monitor timed out, TERM was sent, KILL returned EPERM and the leader was reaped with `-SIGTERM`. Cleanup remained unconfirmed despite 797.410136 seconds remaining; no installation, App, HUD25 or official PNG ran. The parser correction is not accepted HUD visual evidence.
-
-## v5.60 Post-Reap Read-Only Group Evidence
-
-- Cleanup keeps TERM, the existing 0.5-second grace, KILL and the final bounded wait in their original order. It never polls/reaps before KILL or sends a nonzero signal to an old group after reap. A one-entry guard and cached `Popen.returncode` check prevent unsafe cleanup reentry or cleanup first entered after an earlier wait already consumed the leader.
-- Only a real TERM sent, KILL error with numeric EPERM, and reaped `-SIGTERM` leader permit one subsequent `killpg(originalPGID, 0)` read-only check. A real ESRCH can produce the distinct `group_absent_after_reap` terminal state; the original KILL error remains intact. Existing groups, permission/unknown query errors or incomplete evidence still fail closed. This proves absence at the observation instant, not that KILL succeeded or that escaped descendants/system services stopped.
-- v5.60 kept the prior boot/install policies, caps, reserves, scene/HUD25 and 24 captures. All 95 regressions and the independent five watchdog checks passed in run `39849692612`, as did both builds. Native KILL EPERM followed by real reap/ESRCH occurred in the no-injection TERM fixture and two production commands; injected errors and synthetic fixtures remain separately labeled. This does not prove KILL succeeded or diagnose a zombie root cause.
-- C still rejected that run: the first 240-second monitor timed out with a known System App wait and legally complete cleanup, but the subsequent 10-second fresh-state RPC timed out with zero output despite 761.367230 seconds remaining. No second monitor, installation, App, HUD25 or official PNG ran. A later diagnostic Booted snapshot cannot fill the earlier missing observation or certify rendering.
-
-## v5.61 Direct Same-Device Monitor Continuation
-
-- The current boot policy is `same-device-monitor-continuation-v2`: help, one initial boot and either one successful monitor or an eligible first timeout followed directly by one more monitor on the same UDID. There is no intermediate fresh `list devices --json` RPC and no `selectedState` claim; the initial device selection and final diagnostic list are unchanged.
-- Official help explicitly permits monitoring before boot and makes auto-boot conditional on `-b`. Both startup monitors still omit `-b`, `-c` and `-d`. Only a confirmed watchdog timeout, complete owned-group cleanup and a final known nonterminal Migration/System App wait permit continuation; only the final real normal exit0 permits installation. Unknown diagnostics, cancellation, incomplete cleanup or a second failure still stop without reboot or a third startup wait.
-- Removing the snapshot loses a fresh runtime/data-path/availability/Booted observation; the retained selected-device identity is the initial selection, not a new live measurement. A monitor-only command does not boot an unknown-state device, and Booted text or later diagnostic output never substitutes for normal completion. There is no promise that migration or the next monitor will be faster.
-- The original deadline dynamically leaves the full 557-second install reserve plus two seconds for each CLI cleanup before dispatch. All caps, 557/617 install admissions, 1080/90-second budgets, prewarm, scene/HUD25 evidence and 24 captures remain unchanged. Runner and metadata accept only the new three/four-command chain, reject old policies, state RPCs and fabricated fresh observations, and retain all raw output/receipt/timing evidence.
-- The same 95 regression methods and independent five watchdog checks passed in run `39853761823`, along with both builds. C still rejected v5.61: the first monitor completed normally, installation and live prewarm succeeded, but all 25 HUD cases failed only `labels:button`; the other eight categories and `stateRestored` were true. All 24 captures remained not_run, with no PNG evidence. The anonymous label does not establish a font/device root cause, and this is not a compilation hang or a failed scene restoration. The fast path did not exercise real second-monitor continuation.
-
-## v5.63 HUD Source And Measured Display
-
-- v5.62 run `39862237947` passed both builds, 97 regressions and five watchdog checks, but native single-line truncation did not constrain long text: all 25 HUD cases failed; the normal selected summary also measured 321px in a 320px slot. Scene restoration was true and all 24 captures remained not_run. This is a text-layout failure, not a compilation hang or visual acceptance.
-- Registered HUD labels now explicitly separate full `HUDTextLabel.sourceText` from rendered `text`. Production writes, appended summaries and message restoration use the source; the fitter restarts from it, the original base font and a fixed slot anchor. After at most two size adjustments, overflowing text uses at most nine actual SpriteKit measurements of a bounded Character prefix plus ellipsis. Actual parent-local boxes determine fitting/alignment; native single-line truncation is no longer relied on. Fonts, minimum sizes, slots, hit areas, actions and five pages do not change; no source/output guessing cache or extra measuring node is used.
-- HUD25 keeps the same nine categories. The `labels` category measures normal/long/short/long-again/restored/rebuilt states with two production fits each, stable IDs, positive bounds, unchanged canonical source/appearance/parent transforms, exact source-and-display idempotence and base-font recovery. Display validity requires the full source or its Character prefix plus ellipsis; long phases exercise truncation and short phases must not truncate. Actual-window fitted-state restoration remains separate from box legality, and either failure still rejects the report. Bounded failure details include both source and display; beacons keep descriptors only.
-- The original 95 regression bodies and independent five watchdog checks remain; two schema-only audit-negative methods bring the declared regression count to 97. Execution runs only in Actions, followed by both builds, real HUD25 and C's review of all 24 current official PNGs. No local tests or device operations run. Overall UI reconstruction, real touch feel and the roughly 70.7% HUD area at 667x375 TACT remain unresolved; fitting text is not full visual acceptance or a Desert Stormfront recreation claim.
-
-## v5.64 Host Rendering Policy (Visual Review Failed)
-
-- v5.63 run `39884193841` passed both builds, 97 regressions, five watchdog checks and all 25 production HUD cases, including source/display idempotence and actual-window restoration. Overall C review still failed: the first two formal screenshots were identical and contained terrain but no HUD, units or fog; the duplicate-page guard stopped the remaining 22 captures. CPU readiness is not GPU presentation proof.
-- The production `SpriteView` now explicitly uses empty options: automatic node culling is disabled while sibling drawing order stays enabled. This is a narrow investigation of the missing-layer rendering hypothesis, not a proven diagnosis or a different CI-only renderer. The same scene, state owner, safe-area pipeline, depth and game rules remain. Ready evidence records the actual host culling/order booleans and both validators require that configuration.
-- All 24 captures, the first-five duplicate-image rejection, HUD25, waits and deadlines remain. One schema-only render-policy negative method brings the declared cloud regression count to 98 plus the independent five watchdog checks. Disabling culling can increase offscreen-node work; fixed screenshots do not certify frame rate or real-device performance. Full visual acceptance still requires this commit's complete official artifact and all 24 images.
-
-## v5.65 Camera Attachment And Projection (Visual Review Failed)
-
-- v5.64 run `39885456455` passed both builds, 98 regressions, five watchdog checks, boot/install and HUD25, but its first two official images were identical and almost entirely black. Disabling culling did not resolve the rendering failure; the remaining 22 captures correctly stopped. The real launch nonces were distinct, despite a later generic completeness diagnostic mentioning nonces.
-- The production camera is now attached to the scene before being selected, following Apple's documented order, and rebound after queued external geometry is applied. The same host, camera, scene, fog and gameplay remain; this is a bounded rendering fix hypothesis, not a proven black-screen diagnosis.
-- Readiness also measures actual host/scene/camera bindings, the view projection of the camera and HUD origins, and on-screen visible player units. Both validators require this evidence; one synthetic negative method brings cloud regressions to 99 plus five independent watchdog checks. CPU projection still does not certify GPU presentation: all 24 current official images must pass visual review before further UI reconstruction is accepted. No local tests or builds run.
-- Run `40053446630` passed both builds, all 99 regressions, five watchdog checks, boot/install, HUD25 and the actual projection checks (six on-screen player units; camera/HUD origins centered). C still rejected it: the two official page images were identical and almost black; 22 captures did not run. The camera-order change did not resolve rendering. Automatic iteration stops at the repeated visual failure; no further art or host migration is accepted without a new bounded round.
-
-## v5.66 Explicit Rendering Host (Visual Review Failed)
-
-- A single production `GameRenderView: SKView`, wrapped by `UIViewRepresentable`, now presents the existing `SceneHolder.scene` instead of using the implicit `SpriteView` host. Actual view bounds and window safe-area changes are coalesced outside UIKit layout callbacks; presentation waits for a window and valid bounds, does not repeat on SwiftUI updates, and detaches on teardown. Reattaching an initialized scene queues geometry without rebuilding the world or resetting the match.
-- The same 60-FPS setting, touch input, culling/order policy, camera, HUD and gameplay remain. Ready evidence includes the actual host class, required by both validators. Existing configuration-negative subtests cover the new field without inflating the 99-method count; five independent watchdog checks, HUD25 and all 24 formal capture definitions/waits/gates remain.
-- This is one bounded host-isolation round after v5.65's visual rejection, not a proven GPU fix. Both cloud builds and all 24 official images still require C review; no local tests/builds or additional agents run, and full UI/art reconstruction remains incomplete.
-- C rejected run `40054833004`: both builds, all 99 CI regression methods, five watchdog checks, boot/install, HUD25 and real `GameRenderView`/camera projection evidence passed, but the first two official images were identical and nearly black. They also match v5.65's image hash exactly; 22 captures did not run. Host replacement alone did not resolve rendering. No further host experiment or art iteration runs in this round; offscreen-versus-screen scene-layer diagnostics are the next investigation, not accepted visual evidence.
-
-## v5.67 Offscreen Scene Diagnostics (Visual Review Failed)
-
-- Only the existing cloud prewarm exports the actual production `worldNode` and `hudNode` through `SKView.texture(from:crop:)`, once after ready and outside the frame callback. Crops use their own node coordinates; no nodes, camera, visibility, depth or game rules are replaced or modified. Normal play and the 24 formal launches do not run these exports.
-- `diagnostic-world.png`, `diagnostic-hud.png` and `render-diagnostics.json` retain bounded original PNGs, real crops/dimensions/hashes, a nonce-bound direct trace, window state and before/after core-fact fingerprints. Collection uses the selected device's current App container and never rotates or substitutes diagnostic images for screen captures. Export/collection failures remain explicit diagnostic data; cancellation and the shared deadline still stop execution.
-- These files are non-gating investigation evidence, not a GPU-presentation fix or visual certification. The original HUD25, 24 screen definitions/waits/PIDs, first-five duplicate rejection, build gates and JUnit remain unchanged. One synthetic collection method brings CI regressions to 100 plus five independent watchdog checks; all execution stays in Actions. Full UI/art reconstruction remains incomplete.
-- Run `40056829746` passed both builds, 100 regressions, five watchdog checks and HUD25. The two production diagnostic images correctly show world content and readable HUD, with unchanged before/after core-fact fingerprints and no export errors. However, the first two formal screen images remain identical and almost black; 22 captures did not run. C rejects overall visual acceptance. This isolates a useful offscreen/screen difference, not an established private-framework root cause.
-
-## v5.68 Single World Viewport (Visual Review Failed)
-
-- A logical `SKNode` camera keeps the existing position and zoom state; the native scene camera is disabled. One production helper applies inverse zoom and negative camera translation to the existing world root, while the HUD stays directly in the centered scene's screen space. No diagnostic bitmap, duplicate scene or replacement gameplay is displayed.
-- Pan and pinch use stable HUD-space measurements, with one logical-scale conversion; world selection/commands still use actual world-node coordinates. Minimap, zoom, camera clamping and skirmish reset share the same logical camera. Existing HUD layout, all 26 actions and fog/sonar rules remain unchanged.
-- Ready evidence binds the real host, HUD/world parents, native-camera-disabled state and world transform to the logical camera. Each of the 25 production HUD cases also checks three zoom levels through real SpriteKit node conversions: 75 coordinate samples, not 75 screen windows or injected touch tests. Actual restoration includes both scale axes and world transform. The same 100 regression methods plus five watchdog checks run only in Actions; all 24 formal images and their unchanged gates still require C review. This is not completion of the requested UI/art overhaul.
-- C rejected run `40058443505`: both builds, 100 regressions, five watchdog checks, all 25 HUD cases/75 coordinate samples and actual restoration passed. All three launches report the new real transform and disabled native camera, but the first two official screen images still have the identical historical black-image hash; 22 captures stopped. The HUD diagnostic remains readable, while the transformed world diagnostic now shows a large amber shape rather than the prior usable scene; diagnostic collection success is not visual success. The viewport replacement did not fix presentation. Automatic trial commits stop under the repeated-failure rule; the full UI/art goal remains unfinished.
-
-
-## v5.69 Direct, Bounded Minimap (Cloud Review Pending)
-
-- The production minimap now uses an ordinary node tree instead of an offscreen crop/mask pass. Terrain dots and full entity/flag symbol bounds stay within the existing content band; only edge symbols move slightly inward. The camera footprint intersects that band, while world coordinates, tap-to-focus mapping, zoom, fog/sonar filtering and command routing stay unchanged.
-- The original HUD25 bands checks also inspect the real direct container and child bounds. Both builds, 100 CI regression methods, five watchdog checks and all 24 unchanged formal screen probes still require latest-SHA cloud acceptance. This tests a rendering-path hypothesis found in the v5.54-to-v5.55 diff; it is not yet a confirmed black-screen fix or completion of the UI/art overhaul. No local build or tests run.
-
-- Command tabs use a single clear label; Advance and available Target commands have a warm accent. Sand and water use cached fine relief textures. The 44pt controls and existing gesture routes remain available.
+- Command tabs use a single clear label; Advance and available Target commands have a warm accent. Sand and water use cached fine relief textures. Short command states remain fully readable. The 44pt controls and existing gesture routes remain available.
 
 ### Ground vehicle artwork
 
